@@ -25,7 +25,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Tests (bibliothèque standard, fastembed optionnel)
-        run: python -m unittest discover -s tests -v 2>&1 | tail -n 300
+        run: python -m unittest discover -s tests 2>&1 | tee resultat-tests.txt | tail -n 200
+      - name: Échecs en annotations
+        if: failure()
+        run: python .github/scripts/annoter-echecs.py resultat-tests.txt
 
   # Nom attendu par la protection de main : il ne passe que si les trois systèmes passent.
   unittest:
