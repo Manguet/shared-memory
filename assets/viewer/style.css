@@ -1,0 +1,390 @@
+/* Vue locale de la mémoire d'équipe : style néon, violet et vert menthe (maquette version 2). */
+:root {
+  --fond: #06060c;
+  --panneau: #0e0c1a;
+  --panneau-clair: #141126;
+  --trait: #231d3d;
+  --texte: #e6ecff;
+  --secondaire: #7d89a8;
+  --violet: #a855f7;
+  --menthe: #2dd4bf;
+  --sain: #34d399;
+  --attention: #fbbf24;
+  --probleme: #f87171;
+  --police: Inter, "Segoe UI", -apple-system, Roboto, sans-serif;
+  --chasse-fixe: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  font: 13px/1.45 var(--police);
+  color: var(--texte);
+  background:
+    radial-gradient(1200px 500px at 20% -10%, color-mix(in srgb, var(--violet) 10%, transparent), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, color-mix(in srgb, var(--menthe) 8%, transparent), transparent 60%),
+    var(--fond);
+  background-attachment: fixed;
+}
+
+button, select, input, textarea { font: inherit; color: inherit; }
+
+:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 2px;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--violet) 45%, transparent);
+}
+
+/* --- coquille ---------------------------------------------------------------------------- */
+
+.coquille { display: flex; flex-direction: column; height: 100vh; }
+
+.haut {
+  display: flex; align-items: center; gap: 12px; flex: none;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--trait);
+  background: color-mix(in srgb, var(--panneau) 60%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.logo {
+  width: 26px; height: 26px; border-radius: 7px; flex: none;
+  display: grid; place-items: center;
+  font-weight: 700; font-size: 12px; color: var(--fond);
+  background: linear-gradient(135deg, var(--violet), var(--menthe));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--violet) 60%, transparent);
+}
+
+.titre b { font-weight: 600; }
+.titre span { color: var(--secondaire); }
+
+.selecteur {
+  appearance: none;
+  background: var(--panneau-clair) linear-gradient(45deg, transparent 50%, var(--secondaire) 50%) no-repeat right 12px center / 5px 5px;
+  border: 1px solid var(--trait); border-radius: 8px;
+  padding: 5px 28px 5px 10px; font-size: 12px; cursor: pointer;
+}
+.selecteur:hover { border-color: color-mix(in srgb, var(--violet) 55%, var(--trait)); }
+
+.synchro { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--secondaire); font-size: 12px; }
+
+.point { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--secondaire); }
+.point.ok { background: var(--sain); box-shadow: 0 0 10px var(--sain); }
+.point.warn { background: var(--attention); box-shadow: 0 0 10px var(--attention); }
+.point.bad { background: var(--probleme); box-shadow: 0 0 10px var(--probleme); }
+
+.bouton-icone {
+  display: grid; place-items: center; width: 28px; height: 28px;
+  border: 1px solid var(--trait); border-radius: 8px; background: var(--panneau-clair);
+  color: var(--secondaire); cursor: pointer;
+}
+.bouton-icone:hover { color: var(--texte); border-color: color-mix(in srgb, var(--menthe) 50%, var(--trait)); }
+.bouton-icone svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.9; }
+
+.corps { display: flex; flex: 1; min-height: 0; }
+
+.cote {
+  width: 200px; flex: none; padding: 14px 10px; overflow-y: auto;
+  border-right: 1px solid var(--trait);
+  background: color-mix(in srgb, var(--fond) 55%, transparent);
+}
+
+.entree {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 8px 10px; margin-bottom: 2px;
+  border: 0; border-radius: 8px; background: none;
+  color: var(--secondaire); text-align: left; cursor: pointer;
+}
+.entree:hover { color: var(--texte); background: color-mix(in srgb, var(--panneau-clair) 70%, transparent); }
+.entree svg { width: 15px; height: 15px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; }
+.entree .n {
+  margin-left: auto; font-size: 11px; padding: 0 6px; border-radius: 9px;
+  background: var(--panneau-clair); font-variant-numeric: tabular-nums;
+}
+.entree .n.warn { color: var(--attention); background: color-mix(in srgb, var(--attention) 12%, transparent); }
+.entree.actif {
+  color: var(--texte);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--violet) 22%, transparent), transparent);
+  box-shadow: inset 2px 0 0 var(--violet);
+}
+
+.principal { flex: 1; min-width: 0; overflow-y: auto; padding: 18px; }
+.principal > div { max-width: 1680px; margin: 0 auto; }
+
+/* --- cartes et grilles ------------------------------------------------------------------- */
+
+.carte {
+  background: linear-gradient(180deg, var(--panneau-clair), var(--panneau));
+  border: 1px solid var(--trait); border-radius: 12px; padding: 12px 14px; min-width: 0;
+}
+
+.chiffres { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+
+.chiffre { display: flex; gap: 12px; align-items: center; }
+.chiffre small { color: var(--secondaire); display: block; }
+.chiffre b { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chiffre b.etat { font-size: 18px; }
+
+.ic { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; flex: none; }
+.ic svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; }
+.ic.violet { color: var(--violet); background: color-mix(in srgb, var(--violet) 16%, transparent); }
+.ic.menthe { color: var(--menthe); background: color-mix(in srgb, var(--menthe) 14%, transparent); }
+.ic.ok { color: var(--sain); background: color-mix(in srgb, var(--sain) 12%, transparent); }
+.ic.warn { color: var(--attention); background: color-mix(in srgb, var(--attention) 12%, transparent); }
+.ic.bad { color: var(--probleme); background: color-mix(in srgb, var(--probleme) 12%, transparent); }
+.ic.neutre { color: var(--secondaire); background: var(--panneau-clair); }
+
+.halo-ok {
+  border-color: color-mix(in srgb, var(--sain) 45%, transparent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--sain) 18%, transparent), inset 0 0 18px color-mix(in srgb, var(--sain) 8%, transparent);
+}
+.halo-warn {
+  border-color: color-mix(in srgb, var(--attention) 40%, transparent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--attention) 14%, transparent), inset 0 0 18px color-mix(in srgb, var(--attention) 6%, transparent);
+}
+.halo-bad {
+  border-color: color-mix(in srgb, var(--probleme) 45%, transparent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--probleme) 18%, transparent), inset 0 0 18px color-mix(in srgb, var(--probleme) 8%, transparent);
+}
+
+.grille { display: grid; grid-template-columns: 1.55fr 1fr; gap: 12px; margin-bottom: 12px; }
+.pile { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+h1.ecran-titre { margin: 2px 0 14px; font-size: 17px; font-weight: 600; }
+.ecran-intro { margin: -8px 0 16px; color: var(--secondaire); max-width: 70ch; }
+
+h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+h2 .suite { margin-left: auto; font-weight: 400; font-size: 11px; }
+
+.ok { color: var(--sain); }
+.warn { color: var(--attention); }
+.bad { color: var(--probleme); }
+.mut { color: var(--secondaire); }
+.mono { font-family: var(--chasse-fixe); font-size: 11.5px; }
+
+/* --- tableaux ---------------------------------------------------------------------------- */
+
+table { width: 100%; border-collapse: collapse; }
+th {
+  color: var(--secondaire); font-weight: 500; text-align: left; font-size: 11.5px;
+  padding: 6px 8px; border-bottom: 1px solid var(--trait);
+}
+td { padding: 7px 8px; border-bottom: 1px solid color-mix(in srgb, var(--texte) 4%, transparent); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+td.droite { text-align: right; white-space: nowrap; }
+td.etroit { white-space: nowrap; width: 1%; }
+table.journal tr.jour td { padding: 14px 8px 6px; border-bottom: 1px solid var(--trait); color: var(--secondaire); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+table.journal tr.jour:first-child td { padding-top: 2px; }
+table.journal .tag[title] { cursor: help; }
+
+/* --- étiquettes et boutons --------------------------------------------------------------- */
+
+.tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 6px; white-space: nowrap; }
+.tag.violet { color: var(--violet); background: color-mix(in srgb, var(--violet) 12%, transparent); }
+.tag.menthe { color: var(--menthe); background: color-mix(in srgb, var(--menthe) 12%, transparent); }
+.tag.ok { color: var(--sain); background: color-mix(in srgb, var(--sain) 10%, transparent); }
+.tag.warn { color: var(--attention); background: color-mix(in srgb, var(--attention) 10%, transparent); }
+.tag.bad { color: var(--probleme); background: color-mix(in srgb, var(--probleme) 10%, transparent); }
+.tag.neutre { color: var(--secondaire); background: var(--panneau-clair); }
+
+.bouton {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 7px; cursor: pointer; white-space: nowrap;
+  border: 1px solid var(--trait); background: var(--panneau-clair); font-size: 12px;
+}
+.bouton:hover { border-color: color-mix(in srgb, var(--violet) 60%, var(--trait)); box-shadow: 0 0 12px color-mix(in srgb, var(--violet) 22%, transparent); }
+.bouton svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.9; }
+.bouton.principal-action {
+  border-color: color-mix(in srgb, var(--violet) 60%, transparent);
+  background: color-mix(in srgb, var(--violet) 22%, var(--panneau-clair));
+}
+.bouton.danger { border-color: color-mix(in srgb, var(--probleme) 50%, transparent); color: var(--probleme); }
+.bouton .cmd { font-family: var(--chasse-fixe); font-size: 11.5px; color: var(--violet); }
+
+.lien { border: 0; background: none; padding: 0; color: var(--menthe); cursor: pointer; font-size: 11px; }
+.lien:hover { text-decoration: underline; }
+
+/* --- graphiques -------------------------------------------------------------------------- */
+
+.fraicheur { display: flex; gap: 16px; align-items: center; }
+.anneau {
+  --part: 0%; --couleur: var(--sain);
+  width: 86px; height: 86px; border-radius: 50%; flex: none; display: grid; place-items: center;
+  background: conic-gradient(var(--couleur) 0 var(--part), var(--trait) 0);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--couleur) 25%, transparent);
+}
+.anneau.warn { --couleur: var(--attention); }
+.anneau.bad { --couleur: var(--probleme); }
+.anneau.vide { --couleur: var(--trait); box-shadow: none; }
+.anneau div {
+  width: 68px; height: 68px; border-radius: 50%; background: var(--panneau);
+  display: grid; place-items: center; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.fraicheur h2 { margin-bottom: 4px; }
+
+.barres { display: flex; flex-direction: column; gap: 8px; }
+.barre-ligne { display: grid; grid-template-columns: minmax(80px, 34%) 1fr 28px; gap: 10px; align-items: center; }
+.barre-nom { color: var(--secondaire); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barre-piste { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--trait) 70%, transparent); }
+.barre {
+  height: 100%; border-radius: 4px; min-width: 4px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--menthe) 70%, transparent), var(--violet));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--violet) 35%, transparent);
+}
+.barre-n { text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* --- commandes --------------------------------------------------------------------------- */
+
+.groupes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px; }
+.commande td:first-child { width: 1%; white-space: nowrap; }
+.commande .nom { font-family: var(--chasse-fixe); font-size: 12px; color: var(--violet); }
+.commande .arg { color: var(--secondaire); }
+.etapes { margin: 0; padding-left: 20px; color: var(--secondaire); }
+.etapes li { padding: 3px 0; }
+.etapes li::marker { color: var(--menthe); font-family: var(--chasse-fixe); font-size: 11.5px; }
+.etapes code { font-family: var(--chasse-fixe); font-size: 11.5px; color: var(--texte); }
+
+/* --- états vides, erreurs, chargement ---------------------------------------------------- */
+
+.vide { padding: 28px 18px; text-align: center; color: var(--secondaire); }
+.vide b { display: block; color: var(--texte); font-weight: 600; margin-bottom: 4px; }
+.erreur { border-color: color-mix(in srgb, var(--probleme) 45%, transparent); color: var(--probleme); }
+.chargement { color: var(--secondaire); padding: 8px 2px; }
+
+/* --- notification et confirmation -------------------------------------------------------- */
+
+.notification {
+  position: fixed; right: 18px; bottom: 18px; z-index: 20;
+  padding: 10px 14px; border-radius: 10px; max-width: 360px;
+  background: var(--panneau-clair); border: 1px solid color-mix(in srgb, var(--menthe) 50%, transparent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--menthe) 20%, transparent), 0 12px 30px rgba(0, 0, 0, .5);
+  opacity: 0; transform: translateY(6px); transition: opacity .18s, transform .18s; pointer-events: none;
+}
+.notification.visible { opacity: 1; transform: none; }
+.notification.bad { border-color: color-mix(in srgb, var(--probleme) 55%, transparent); box-shadow: 0 0 22px color-mix(in srgb, var(--probleme) 20%, transparent); }
+
+.voile {
+  position: fixed; inset: 0; z-index: 30; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--fond) 70%, transparent); backdrop-filter: blur(2px);
+}
+.dialogue {
+  width: min(440px, calc(100vw - 36px));
+  box-shadow: 0 0 30px color-mix(in srgb, var(--violet) 22%, transparent), 0 20px 60px rgba(0, 0, 0, .6);
+}
+.dialogue p { margin: 0 0 14px; white-space: pre-line; }
+.dialogue .actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* --- écrans de travail : titres, outils, champs ------------------------------------------ */
+
+.titre-ligne { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.titre-ligne h1.ecran-titre { margin: 2px 0; }
+.titre-ligne > :last-child:not(h1) { margin-left: auto; }
+.titre-ligne > select.champ { width: auto; max-width: 360px; }
+.titre-ligne + .ecran-intro { margin-top: 0; }
+
+.note { margin: 0 0 10px; font-size: 12px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.message { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: var(--panneau); border: 1px solid var(--trait); }
+.message.bad { border-color: color-mix(in srgb, var(--probleme) 45%, transparent); }
+
+.barre-outils { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.barre-action { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.barre-action .bouton { margin-left: auto; }
+
+.champ, .formulaire input:not([type="checkbox"]), .formulaire select, .formulaire textarea {
+  background: var(--panneau); border: 1px solid var(--trait); border-radius: 8px;
+  padding: 6px 10px; font-size: 12.5px; color: var(--texte);
+}
+.champ:hover, .formulaire input:hover, .formulaire select:hover, .formulaire textarea:hover {
+  border-color: color-mix(in srgb, var(--violet) 45%, var(--trait));
+}
+.champ:focus, .formulaire input:focus, .formulaire select:focus, .formulaire textarea:focus {
+  outline: none; border-color: var(--violet);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--violet) 18%, transparent);
+}
+select.champ { cursor: pointer; }
+.champ.recherche { flex: 1 1 260px; min-width: 200px; }
+::placeholder { color: var(--secondaire); opacity: .8; }
+
+.formulaire { display: flex; flex-direction: column; gap: 10px; }
+.formulaire label { display: flex; flex-direction: column; gap: 4px; color: var(--secondaire); font-size: 12px; }
+.formulaire label.case { flex-direction: row; align-items: center; gap: 8px; color: var(--texte); }
+.formulaire input[type="checkbox"] { accent-color: var(--violet); }
+.formulaire textarea { resize: vertical; min-height: 160px; font-family: var(--chasse-fixe); font-size: 12px; line-height: 1.5; }
+
+/* --- écran Faits ------------------------------------------------------------------------- */
+
+.faits-disposition { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr); gap: 12px; align-items: start; }
+.faits-panneau { position: sticky; top: 0; max-height: calc(100vh - 120px); overflow-y: auto; }
+
+.liste-entete { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.liste-entete > .mut { margin-right: auto; }
+
+.table-faits tr.actif td { background: color-mix(in srgb, var(--violet) 10%, transparent); }
+.table-faits tr.actif td:first-child { box-shadow: inset 2px 0 0 var(--violet); }
+.lien-fait {
+  border: 0; background: none; padding: 0; text-align: left; cursor: pointer;
+  color: var(--texte); font-weight: 500; overflow-wrap: anywhere;
+}
+.lien-fait:hover { color: var(--menthe); }
+.resume-fait { font-size: 12px; margin-top: 2px; overflow-wrap: anywhere; }
+
+.nom-fait { font-size: 15px; overflow-wrap: anywhere; }
+.etiquettes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.description-fait { margin: 0 0 12px; color: var(--secondaire); }
+.corps-fait {
+  padding: 10px 12px; border-radius: 9px; background: var(--panneau);
+  border: 1px solid var(--trait); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.corps-fait h4 { margin: 8px 0 4px; font-size: 13px; color: var(--menthe); }
+.corps-fait .espace { height: 8px; }
+.corps-fait code, .ecran-intro .mono, .note .mono {
+  font-family: var(--chasse-fixe); font-size: 11.5px; color: var(--violet);
+  background: color-mix(in srgb, var(--violet) 10%, transparent); padding: 0 4px; border-radius: 4px;
+}
+.corps-fait strong { color: var(--texte); }
+.chemin-fait { margin-top: 8px; overflow-wrap: anywhere; }
+
+.alerte-doublon { margin-top: 12px; border-color: color-mix(in srgb, var(--attention) 40%, transparent); }
+.alerte-doublon table { margin: 6px 0 10px; }
+
+/* --- écran Brouillons -------------------------------------------------------------------- */
+
+.principal > div > .carte + .carte { margin-top: 12px; }
+.mise-de-cote { padding: 10px 0; border-top: 1px solid var(--trait); }
+.mise-de-cote:first-of-type { border-top: 0; }
+.mise-de-cote-entete { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+.mise-de-cote-entete > div:first-child { flex: 1 1 300px; min-width: 0; overflow-wrap: anywhere; }
+.mise-de-cote-entete .actions { margin-top: 0; }
+
+.comparaison { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.comparaison h3 { margin: 0 0 6px; font-size: 12px; font-weight: 500; color: var(--secondaire); }
+.texte-comparaison {
+  margin: 0; padding: 10px; max-height: 420px; overflow: auto; border-radius: 9px;
+  background: var(--panneau); border: 1px solid var(--trait);
+  font-family: var(--chasse-fixe); font-size: 11.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.diff-mienne { background: color-mix(in srgb, var(--violet) 18%, transparent); }
+.diff-equipe { background: color-mix(in srgb, var(--menthe) 16%, transparent); }
+
+/* --- écran Propositions ------------------------------------------------------------------ */
+
+.proposition-entete { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
+.proposition-entete .suite { margin-left: auto; }
+
+[hidden] { display: none !important; }
+
+@media (max-width: 980px) {
+  .chiffres { grid-template-columns: repeat(2, 1fr); }
+  .grille, .groupes, .faits-disposition, .comparaison { grid-template-columns: 1fr; }
+  .faits-panneau { position: static; max-height: none; }
+  .cote { width: 64px; }
+  .entree span.libelle, .entree .n { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notification { transition: none; }
+}

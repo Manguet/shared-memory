@@ -1,0 +1,16 @@
+name: Idée ou amélioration
+description: Proposer une évolution du plugin
+labels: ["amélioration"]
+body:
+  - type: textarea
+    id: besoin
+    attributes:
+      label: Le besoin
+      description: Ce que tu cherches à faire, et ce qui te gêne aujourd'hui.
+    validations:
+      required: true
+  - type: textarea
+    id: proposition
+    attributes:
+      label: Ce que tu proposes
+      description: Une piste de solution, si tu en as une.

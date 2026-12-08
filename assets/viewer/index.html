@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>shared-memory</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/style.css">
+<script>const DATA = /*__DATA__*/;</script>
+<script defer src="/assets/app.js"></script>
+<script defer src="/assets/ecran-accueil.js"></script>
+<script defer src="/assets/ecran-faits.js"></script>
+<script defer src="/assets/ecran-brouillons.js"></script>
+<script defer src="/assets/ecran-reverifier.js"></script>
+<script defer src="/assets/ecran-propositions.js"></script>
+<script defer src="/assets/ecran-activite.js"></script>
+<script defer src="/assets/ecran-commandes.js"></script>
+</head>
+<body>
+<div class="coquille">
+  <header class="haut">
+    <div class="logo" aria-hidden="true">SM</div>
+    <div class="titre"><b>shared-memory</b> <span id="nom-vault"></span></div>
+    <select class="selecteur" id="selecteur-vault" aria-label="Vault affiché" hidden></select>
+    <div class="synchro" id="synchro"><span class="point"></span><span>Synchro inconnue</span></div>
+    <button class="bouton-icone" id="rafraichir" type="button" title="Rafraîchir" aria-label="Rafraîchir"></button>
+  </header>
+  <div class="corps">
+    <nav class="cote" id="navigation" aria-label="Écrans"></nav>
+    <main class="principal" id="principal"></main>
+  </div>
+</div>
+<div class="notification" id="notification" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,20 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+# La CI lit le code et lance les tests, rien de plus.
+permissions:
+  contents: read
+
+jobs:
+  unittest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Run unittest (stdlib uniquement, fastembed est optionnel, le fallback grep couvre)
+        run: python3 -m unittest discover -s . -p "test_*.py"

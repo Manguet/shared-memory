@@ -1,0 +1,32 @@
+name: Bug
+description: Quelque chose ne marche pas comme prévu
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Une faille de sécurité ? Ne l'ouvre pas ici, suis SECURITY.md (signalement privé)."
+  - type: textarea
+    id: constat
+    attributes:
+      label: Ce qui se passe
+      description: Ce que tu as fait, ce que tu attendais, ce que tu as obtenu.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduire
+    attributes:
+      label: Pour reproduire
+      description: Les étapes, la commande ou le skill lancé (/memory-ui, /memory-promote...).
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version du plugin
+      description: Le champ version de .claude-plugin/plugin.json
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Sortie de /memory-doctor
+      description: Sans chemin ni contenu de fait que tu ne veux pas rendre public.
+      render: text
