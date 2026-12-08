@@ -40,15 +40,17 @@ prérequis, `search_memory` reste fonctionnel en **fallback grep** : la véracit
 4. **Proposer les installs manquantes** : typiquement fastembed (recherche sémantique, elle
    économise des tokens car Claude trouve le bon fait sans parcourir les index). **Demander
    l'accord** via AskUserQuestion avant toute commande qui installe, ne rien exécuter sinon.
-   Si l'utilisateur accepte, lancer **la commande exacte du remède** donné par le doctor. Elle
-   s'adapte au poste : `pip install fastembed` en général, et
-   `python3 -m pip install --user --break-system-packages fastembed` quand le Python est géré
-   par le système (PEP 668). Cette dernière n'installe que dans le dossier utilisateur.
+   Si l'utilisateur accepte, lancer le script du remède :
 
-   Puis (optionnel) précharger le modèle du plugin (~225 Mo, multilingue, rangé dans
-   `~/.shared-memory/models`) avec la commande du remède « modèle d'embeddings ». Elle passe
-   par `embed.load_fastembed_embed_fn()` : le modèle par défaut de fastembed n'est pas celui
-   du plugin.
+   ```bash
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/installer-recherche.py"
+   ```
+
+   (sous Windows : `python` ou `py` au lieu de `python3`). Il choisit la commande pip adaptée
+   au poste (installation dans le dossier utilisateur quand le Python est géré par le système,
+   PEP 668), installe fastembed avec l'interpréteur qui le lance, puis télécharge le modèle du
+   plugin (~225 Mo, multilingue, dans `~/.shared-memory/models`). Pour voir ce qu'il ferait
+   sans rien installer : ajouter `--a-blanc`.
 
 5. **Re-vérifier** : relancer le diagnostic concerné pour confirmer que tout est OK.
 

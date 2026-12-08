@@ -6,7 +6,6 @@ CLI : impression lisible + exit code (1 si manque)."""
 import importlib.util
 import os
 import sys
-import sysconfig
 import tempfile
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -43,18 +42,11 @@ def _default_probes():
     def mcp_json_present():
         return os.path.isfile(os.path.join(_HERE, "..", ".mcp.json"))
 
-    def externally_managed():
-        # PEP 668 : le Python du système refuse « pip install » hors environnement virtuel.
-        if sys.prefix != sys.base_prefix:
-            return False
-        return os.path.isfile(os.path.join(sysconfig.get_path("stdlib"), "EXTERNALLY-MANAGED"))
-
     return {
         "python_ok": lambda: sys.version_info >= (3, 8),
         "has_fastembed": has_fastembed,
         "model_cached": model_cached,
         "mcp_json_present": mcp_json_present,
-        "externally_managed": externally_managed,
     }
 
 
@@ -63,24 +55,19 @@ def diagnose(probes=None):
     if probes:
         p.update(probes)
     fe = p["has_fastembed"]()
-    if p["externally_managed"]():
-        # Installation dans le site utilisateur seulement (aucun paquet système touché),
-        # celui que le serveur MCP du plugin (python3) charge aussi.
-        installer = ("python3 -m pip install --user --break-system-packages fastembed : "
-                     "Python géré par le système, installation dans ton dossier utilisateur "
-                     "seulement. Active la recherche vectorielle locale.")
-    else:
-        installer = "pip install fastembed : active la recherche vectorielle locale."
+    installer = os.path.join(_HERE, "installer-recherche.py")
+    commande = "python3 \"%s\"" % installer
     return [
         {"name": "python3 ≥ 3.8", "ok": p["python_ok"](),
          "remedy": "Installer Python 3.8+ (indispensable)."},
         {"name": "fastembed importable (recherche sémantique)", "ok": fe,
-         "remedy": installer},
+         "remedy": "%s : choisit la bonne commande pip pour ce poste (Linux, macOS, Windows), "
+                   "installe fastembed puis télécharge le modèle du plugin. Sous Windows, "
+                   "remplace python3 par python ou py." % commande},
         {"name": "modèle d'embeddings téléchargé", "ok": bool(fe and p["model_cached"]()),
          "remedy": "Au 1er appel search_memory le modèle du plugin (~225 Mo, multilingue) se "
-                   "télécharge dans ~/.shared-memory/models. Pour le précharger : python3 -c "
-                   "\"import sys; sys.path.insert(0, '%s'); import embed; "
-                   "embed.load_fastembed_embed_fn()\"" % _HERE},
+                   "télécharge dans ~/.shared-memory/models. Pour le faire tout de suite : %s"
+                   % commande},
         {"name": ".mcp.json en place", "ok": p["mcp_json_present"](),
          "remedy": "Fichier .mcp.json manquant. Réinstaller/mettre à jour le plugin."},
     ]

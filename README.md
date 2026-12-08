@@ -232,7 +232,7 @@ courte et ne bloque pas la synchro. Détails : `docs/ARCHITECTURE.md` §19.
 - **Optionnel mais conseillé** : `fastembed` pour la recherche sémantique, qui économise des
   tokens (Claude trouve le bon fait sans parcourir les index). Sans lui, **repli automatique sur
   grep**, et le démarrage de session le signale en proposant `/memory-doctor`, qui donne la
-  commande d'installation adaptée au poste.
+  `scripts/installer-recherche.py` (Linux, macOS, Windows).
 
 ## Structure du repo
 
