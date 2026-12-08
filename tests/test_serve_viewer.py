@@ -256,6 +256,38 @@ class DeleteTest(ServerTestBase):
         self.assertEqual(cm.exception.code, 404)
 
 
+class GitDirTest(ServerTestBase):
+    """Le dossier .git du vault n'est jamais lu, modifié ni supprimé par la vue."""
+
+    def setUp(self):
+        super().setUp()
+        self.piege = os.path.join(self.vault, ".git", "notes.md")
+        write(self.piege, "---\nname: notes\ndescription: d\nmetadata:\n  type: project\n---\ninterne")
+
+    def _token(self):
+        _, html = self.get("/"); return _token_of(html)
+
+    def test_fact_route_refuses_git_dir(self):
+        for f in (".git/notes.md", "mailing/../.git/notes.md"):
+            with self.assertRaises(urllib.error.HTTPError) as cm:
+                self.get("/fact?f=" + f)
+            self.assertEqual(cm.exception.code, 404, f)
+
+    def test_delete_refuses_git_dir(self):
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            write_req(self.port, "DELETE", "/api/fact?f=.git/notes.md", token=self._token())
+        self.assertEqual(cm.exception.code, 404)
+        self.assertTrue(os.path.isfile(self.piege))
+
+    def test_update_refuses_git_dir(self):
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            write_req(self.port, "PUT", "/api/fact?f=.git/notes.md",
+                      {"name": "notes", "type": "project", "description": "d", "body": "x",
+                       "domain": "mailing"}, token=self._token())
+        self.assertEqual(cm.exception.code, 404)
+        self.assertTrue(os.path.isfile(self.piege))
+
+
 class RenameDomainTest(ServerTestBase):
     def _token(self):
         _, html = self.get("/"); return _token_of(html)

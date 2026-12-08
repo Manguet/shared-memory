@@ -55,7 +55,7 @@ def _path(clone, rel):
         raise ActionError(404, "Chemin de fait invalide : %s" % rel)
     root = os.path.realpath(clone)
     full = os.path.realpath(os.path.join(root, rel))
-    if os.path.commonpath([root, full]) != root or full == root:
+    if not full.startswith(root + os.sep):
         raise ActionError(404, "Chemin hors du vault : %s" % rel)
     if os.path.relpath(full, root).split(os.sep)[0] == ".git":
         raise ActionError(404, "Chemin de fait invalide : %s" % rel)
