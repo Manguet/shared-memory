@@ -134,9 +134,12 @@ flowchart TD
   **repli par mots-clés** si absent) renvoie au plus 5 **pointeurs** de faits, jamais le contenu :
   *l'index aiguille, le fait est la source*. Claude relit le fait avant d'affirmer.
 - **Recherche automatique à chaque message** : un hook `UserPromptSubmit` pose ton message au
-  serveur MCP de la session (modèle déjà chargé, environ 60 ms) et glisse à Claude les faits
-  pertinents qu'il n'a pas encore vus, sans que tu aies à le demander. Rien n'est ajouté si rien
-  n'est pertinent, si la recherche sémantique est inactive, ou pour une commande `/`.
+  service de recherche du poste (environ 60 ms) et glisse à Claude les faits pertinents qu'il n'a
+  pas encore vus, sans que tu aies à le demander. Rien n'est ajouté si rien n'est pertinent, si la
+  recherche sémantique est inactive, ou pour une commande `/`.
+- **Un seul service de recherche par poste** : le modèle (~700 Mo) est chargé une fois pour
+  toutes les sessions, sur `127.0.0.1` avec un jeton, et s'arrête seul après 30 minutes sans
+  usage. `SHARED_MEMORY_SERVICE=0` le désactive (repli par mots-clés).
 - **Sharding par domaine** : la carte `MEMORY.md` (chargée au démarrage) ne liste que des
   **domaines** ; les faits sont rangés par domaine avec des **sous-index compacts** lus à la demande
   → coût tokens de démarrage **borné** quelle que soit la taille. `reshard.py` redécoupe

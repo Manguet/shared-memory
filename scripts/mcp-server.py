@@ -5,12 +5,11 @@ Renvoie des POINTEURS de faits (jamais de body) : l'outil aiguille, le fait est 
 Sémantique optionnelle (fastembed) ; fallback grep si absente (vector_inactive=true).
 JSON-RPC 2.0 minimal, newline-delimited, stdlib pur.
 """
-import atexit
 import importlib.util
 import json
 import os
 import sys
-import threading
+import time
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -25,6 +24,7 @@ def _load(name, filename):
 bv = _load("build_viewer", "build-viewer.py")
 embed = _load("embed", "embed.py")
 paths = _load("sm_paths", "sm_paths.py")
+service_poste = _load("sm_service", "sm_service.py")
 
 PROTOCOL_VERSION = "2025-06-18"
 TOOL = {
@@ -87,70 +87,50 @@ def handle_request(req, runner):
 
 
 def build_context():
-    """Résout le vault du projet courant. Renvoie {'slug','vault'} ou {'error': ...}."""
+    """Résout le vault du projet courant. Renvoie {'slug','vault','projet'} ou {'error': ...}."""
     project_dir = os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
     s = paths.slug(project_dir)
     vault = paths.vault_clone_for_dir(project_dir)
     if not vault or not os.path.isdir(vault):
         return {"error": "vault introuvable pour ce projet ; lance /memory-setup."}
-    return {"slug": s, "vault": vault}
-
-
-# Modèle d'embeddings chargé une fois par serveur (1,8 s à froid), partagé entre l'outil MCP et le
-# canal du hook de message : un seul verrou sérialise les recherches (store écrit sur disque).
-_MODELE = {}
-_VERROU = threading.RLock()
-
-
-def _embed_fn():
-    """embed_fn mémorisé. Rechargé seulement si la fonction de chargement change (tests)."""
-    with _VERROU:
-        chargeur = embed.load_fastembed_embed_fn
-        if _MODELE.get("chargeur") is not chargeur:
-            _MODELE["fn"] = chargeur()
-            _MODELE["chargeur"] = chargeur
-        return _MODELE["fn"]
+    return {"slug": s, "vault": vault, "projet": project_dir}
 
 
 def run_search(ctx, query, k):
-    """Charge les faits, rafraîchit le store si fastembed dispo, renvoie la recherche hybride."""
-    with _VERROU:
-        facts, _ = bv.collect_facts(ctx["vault"], include_body=True)
-        embed_fn = _embed_fn()
-        store = {}
-        if embed_fn is not None:
-            try:
-                store_path = paths.store_path_for_slug(ctx["slug"])
-                store = embed.refresh_store(facts, embed.load_store(store_path), embed_fn)
-                embed.save_store(store_path, store)
-            except Exception:
-                embed_fn, store = None, {}   # dégradation propre -> grep + vector_inactive
-        return embed.search(query, facts, store, embed_fn, k)
+    """Repli local quand le service du poste ne répond pas : mots-clés seulement. Ne charge
+    jamais le modèle dans la session (~700 Mo), c'est le rôle du service partagé."""
+    facts, _ = bv.collect_facts(ctx["vault"], include_body=True)
+    return embed.search(query, facts, {}, None, k)
 
 
-def demarrer_canal(ctx):
-    """Ouvre le canal local du hook de message (sm_canal) pour ce projet. Renvoie stop() ou None."""
+def recherche(ctx, query, k, service=None, attente=10.0, pas=0.25):
+    """search_memory : passe par le service de recherche du poste (modèle chargé une fois pour
+    toutes les sessions). S'il démarre, l'attend jusqu'à `attente` secondes (chargement du modèle
+    à froid), sinon se replie sur la recherche locale par mots-clés."""
     if "error" in ctx:
-        return None
-    try:
-        canal = _load("sm_canal", "sm_canal.py")
-        return canal.demarrer(ctx["slug"], lambda q, k: run_search(ctx, q, k), vault=ctx["vault"])
-    except Exception:
-        return None
+        return {"results": [], "vector_inactive": True, "error": ctx["error"]}
+    service = service or service_poste
+    pret = service.assurer_service(service_poste.version_plugin())
+    if not pret:
+        fin = time.time() + attente
+        while time.time() < fin and not service.ping():
+            time.sleep(pas)
+    rep = service.interroger(ctx["projet"], query, k, timeout=max(1.0, attente))
+    if rep is not None:
+        return rep
+    return run_search(ctx, query, k)
 
 
 def main():
     ctx = build_context()
-    stop = demarrer_canal(ctx)
-    if stop:
-        atexit.register(stop)
-        # Précharge le modèle en fond : la première question du hook n'attend pas 1,8 s.
-        threading.Thread(target=_embed_fn, daemon=True).start()
+    if "error" not in ctx:
+        try:   # démarre le service du poste dès l'ouverture de la session
+            service_poste.assurer_service(service_poste.version_plugin())
+        except Exception:
+            pass
 
     def runner(query, k):
-        if "error" in ctx:
-            return {"results": [], "vector_inactive": True, "error": ctx["error"]}
-        return run_search(ctx, query, k)
+        return recherche(ctx, query, k)
 
     for line in sys.stdin:
         line = line.strip()

@@ -386,12 +386,22 @@ les résultats à plus de 0,10 du meilleur score, et tout si le meilleur est sou
 calibrés sur une mémoire réelle). Le démarrage de session demande à Claude de passer par
 `search_memory` avant d'ouvrir l'index, et signale l'absence de fastembed.
 
-**Recherche automatique à chaque message.** Le serveur MCP charge le modèle une seule fois (1,8 s à
-froid, en fond dès son lancement) et ouvre un **canal local** (`scripts/sm_canal.py`) : un socket
-Unix `~/.shared-memory/run/<empreinte du slug>/<pid>.sock`, dossier 0700 et socket 0600, retiré à
-l'arrêt. Le hook `UserPromptSubmit` (`scripts/hook-prompt.py`) y pose le message de l'utilisateur
-et reçoit 3 pointeurs au plus en 50 à 70 ms, qu'il glisse à Claude en contexte, avec les chemins
-absolus des faits et la consigne de les lire avant d'affirmer. Il se tait sans serveur, sans
+**Service de recherche du poste.** Le modèle (1,8 s et ~700 Mo à froid) est chargé **une seule
+fois par poste**, dans un processus partagé par toutes les sessions et tous les projets
+(`scripts/sm_service.py`). Il écoute `127.0.0.1` sur un port libre (Linux, macOS et Windows), et
+chaque requête porte un jeton aléatoire rangé avec le port dans `~/.shared-memory/run/service.json`
+(lisible par l'utilisateur seul) : un autre compte du poste ne peut pas interroger la mémoire.
+Chaque requête porte le dossier du projet, le service retrouve le vault. Il est lancé en fond à la
+demande (ouverture d'une session, premier message), au plus une tentative toutes les 15 s, et
+s'arrête seul après 30 minutes sans requête. Un service d'une autre version du plugin est arrêté puis
+remplacé. `search_memory` l'attend jusqu'à 10 s au premier appel, et se replie sinon sur les
+mots-clés en local, sans jamais charger le modèle dans la session. `SHARED_MEMORY_SERVICE=0`
+désactive le service sur un poste (aucun modèle en mémoire).
+
+**Recherche automatique à chaque message.** Le hook `UserPromptSubmit` (`scripts/hook-prompt.py`)
+pose le message de l'utilisateur au service et reçoit 3 pointeurs au plus en 50 à 70 ms, qu'il
+glisse à Claude en contexte, avec les chemins absolus des faits et la consigne de les lire avant
+d'affirmer. Si le service ne tourne pas, il le lance pour le message suivant. Il se tait sans service, sans
 recherche sémantique (le repli par mots-clés injecterait du bruit), sans résultat au-dessus des
 seuils, pour une commande `/` ou `!`, ou pour un message de moins de 3 mots. Un fait déjà signalé
 dans la session ne l'est plus (`vus-<session>`, oubliés après 7 jours). Le hook ne bloque jamais le
