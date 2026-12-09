@@ -60,6 +60,13 @@ def read(clone, limit=200):
     return list(reversed(_entries(clone)))[:limit]
 
 
+def _lisible(ligne):
+    try:
+        return isinstance(json.loads(ligne), dict)
+    except ValueError:
+        return False
+
+
 def trim(clone, keep=500):
     path = journal_path(clone)
     try:
@@ -67,8 +74,10 @@ def trim(clone, keep=500):
             lines = f.readlines()
     except (OSError, UnicodeDecodeError):
         return
-    if len(lines) <= keep:
+    lisibles = [l for l in lines if _lisible(l)]          # une ligne abîmée ne compte pas
+    if len(lisibles) == len(lines) and len(lines) <= keep:
         return
+    lines = lisibles
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:

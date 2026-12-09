@@ -344,7 +344,10 @@ def make_handler(vaults, template, assets_dir=None):
             if name == "comparer":
                 return self._comparer(vault, query)
             if name == "qualite":
-                return vue_etat.qualite(vault)
+                constats = vue_etat.qualite(vault)
+                if constats is None:
+                    raise ApiError(500, "contrôle de qualité impossible")
+                return constats
             if name == "a-reverifier":
                 return {"perimes": _perimes(vault),
                         "code_disparu": vue_etat.code_disparu(vault, depots)}

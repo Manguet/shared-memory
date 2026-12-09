@@ -169,7 +169,7 @@ def mises_de_cote(clone):
         for cur, _dirs, files in os.walk(root):
             for fn in files:
                 full = os.path.join(cur, fn)
-                rel = os.path.relpath(full, root)
+                rel = os.path.relpath(full, root).replace(os.sep, "/")
                 if rel == "supprimes.txt":
                     continue
                 vus[rel] = full
@@ -190,7 +190,7 @@ def mises_de_cote(clone):
                 if _read_text(copie) == version_equipe(clone, rel):
                     continue
             except OSError:
-                continue
+                pass                     # copie illisible : la montrer plutôt que la cacher
         out.append({"file": rel, "copie": copie, "date": dossier,
                     "autres": len(versions) - 1, "supprime": copie is None})
     return out
@@ -230,7 +230,7 @@ def propositions(clone):
                 continue
             out.append({"branche": ref[len("refs/remotes/origin/"):], "auteur": auteur,
                         "date": date, "faits": _faits_de_branche(clone, ref)})
-        out.sort(key=lambda p: p["date"], reverse=True)
+        out.sort(key=_cle_date, reverse=True)       # instant réel, fuseaux compris
         return out
     except Exception:
         return []
@@ -380,10 +380,12 @@ def sante(clone, depots):
 
 
 def qualite(clone):
+    """Constats du lint, ou None si le lint n'a pas pu tourner (à ne pas confondre avec « aucun
+    constat »)."""
     try:
         return list(lint.lint_vault(clone))
     except Exception:
-        return []
+        return None
 
 
 CODE_EXT = ("php", "py", "js", "ts", "tsx", "jsx", "vue", "sh", "json", "yml", "yaml", "sql",
@@ -445,6 +447,17 @@ def _ligne(type_, nombre, texte, commande, ecran):
 
 
 def resume(clone, depots):
+    """Résumé de l'accueil. Ne lève jamais : un vault illisible donne un état « problème »."""
+    try:
+        return _resume(clone, depots)
+    except Exception:
+        return {"etat": {"niveau": "probleme", "a_faire": 0,
+                         "problemes": ["état du vault illisible"]},
+                "chiffres": {"faits": 0, "domaines": 0, "brouillons": 0}, "a_faire": [],
+                "fraicheur": {"total": 0, "a_jour": 0}, "par_domaine": {}, "synchro": None}
+
+
+def _resume(clone, depots):
     problemes = sante(clone, depots)
     try:
         facts, _ = bv.collect_facts(clone, include_body=False)
@@ -460,6 +473,9 @@ def resume(clone, depots):
     cote = mises_de_cote(clone)
     props = propositions(clone)
     qual = qualite(clone)
+    if qual is None:
+        problemes.append("contrôle de qualité (lint) impossible")
+        qual = []
     disparus = code_disparu(clone, depots)
 
     lignes = []

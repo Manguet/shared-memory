@@ -90,6 +90,7 @@ def ranger_copies(clone, rel):
 
     Renvoie le nombre de copies déplacées plus le nombre de lignes de suppression retirées.
     """
+    _path(clone, rel)
     base = _base(clone)
     try:
         dossiers = sorted(d for d in os.listdir(base)
@@ -118,8 +119,10 @@ def ranger_copies(clone, rel):
             if any(l.strip() for l in restes):
                 with open(sup, "w", encoding="utf-8", newline="\n") as f:
                     f.write("\n".join(restes) + "\n")
-            else:
-                os.remove(sup)
+            else:                        # liste vidée : archivée, comme les copies, jamais effacée
+                dest = _libre(os.path.join(base, "traites", stamp, "supprimes.txt"))
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                shutil.move(sup, dest)
     return n
 
 
