@@ -94,7 +94,8 @@ class McpJsonTest(unittest.TestCase):
         with open(path, encoding="utf-8") as f:
             cfg = json.load(f)
         srv = cfg["mcpServers"]["shared-memory"]
-        self.assertEqual(srv["command"], "python3")
+        self.assertEqual(srv["command"], "bash")             # py.sh choisit python3/python/py
+        self.assertTrue(srv["args"][0].endswith("scripts/py.sh"))
         self.assertTrue(any("${CLAUDE_PLUGIN_ROOT}" in a and a.endswith("mcp-server.py")
                             for a in srv["args"]))
 

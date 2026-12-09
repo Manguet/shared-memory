@@ -76,7 +76,7 @@ if [ -n "$clone" ] && [ -d "$clone/.git" ]; then
     info "vault sans dépôt distant (local uniquement) : pas de synchro"
   else
     err="$(GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh} -o BatchMode=yes" \
-           timeout 10 git -C "$clone" ls-remote -q origin HEAD 2>&1 >/dev/null)"
+           sm_timeout 10 git -C "$clone" ls-remote -q origin HEAD 2>&1 >/dev/null)"
     if [ $? -eq 0 ]; then
       ok "dépôt distant joignable : $origin"
     else

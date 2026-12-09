@@ -1,8 +1,11 @@
 {
   "mcpServers": {
     "shared-memory": {
-      "command": "python3",
-      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/mcp-server.py"]
+      "command": "bash",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/scripts/py.sh",
+        "${CLAUDE_PLUGIN_ROOT}/scripts/mcp-server.py"
+      ]
     }
   }
 }

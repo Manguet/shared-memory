@@ -30,12 +30,12 @@ fi
 # de démarrage. Seul un fetch en échec vaut une synchro en échec. Sans amont : rien à synchroniser,
 # rien n'est inscrit. Délais bornés et aucune invite : le lancement n'est jamais bloqué.
 sync_journal() {
-  timeout 5 python3 "$HERE/journal.py" ajouter "$VAULT" SYNC "$@" >/dev/null 2>&1 || true
+  sm_timeout 5 python3 "$HERE/journal.py" ajouter "$VAULT" SYNC "$@" >/dev/null 2>&1 || true
 }
-avance_rapide() { timeout 5 git -C "$VAULT" merge -q --ff-only '@{u}' >/dev/null 2>&1; }
+avance_rapide() { sm_timeout 5 git -C "$VAULT" merge -q --ff-only '@{u}' >/dev/null 2>&1; }
 if [ "$BUILD_ONLY" = 0 ] && [ -d "$VAULT/.git" ] \
    && git -C "$VAULT" rev-parse -q --verify '@{u}' >/dev/null 2>&1; then
-  if GIT_TERMINAL_PROMPT=0 timeout 5 git -C "$VAULT" fetch -q >/dev/null 2>&1; then
+  if GIT_TERMINAL_PROMPT=0 sm_timeout 5 git -C "$VAULT" fetch -q >/dev/null 2>&1; then
     # Faits promus puis fusionnés encore en brouillon ici : les copies identiques à la version de
     # l'équipe sont retirées (comme le hook), puis l'avance rapide est retentée.
     if avance_rapide || { sm_clear_promoted_copies "$VAULT" >/dev/null 2>&1 || true; avance_rapide; }; then
