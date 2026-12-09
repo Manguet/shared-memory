@@ -9,6 +9,10 @@ import tempfile
 import time
 import unittest
 import urllib.request
+try:
+    from tests._outils import BASH
+except ImportError:                      # découverte lancée depuis tests/
+    from _outils import BASH
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 VIEWER = os.path.join(ROOT, "assets", "viewer")
@@ -668,7 +672,7 @@ class ViewShLancementTest(unittest.TestCase):
                 env.pop(k, None)
             pid = None
             try:
-                r = subprocess.run(["bash", os.path.join(ROOT, "scripts", "view.sh")], env=env,
+                r = subprocess.run([BASH, os.path.join(ROOT, "scripts", "view.sh")], env=env,
                                    capture_output=True, text=True, timeout=60)
                 self.assertEqual(r.returncode, 0, r.stderr)
                 m = re.search(r"LIEN À COMMUNIQUER[^:]*: (http://127\.0\.0\.1:(\d+)/)", r.stdout)

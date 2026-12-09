@@ -107,3 +107,80 @@ class LancementsDeclaresTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def _sm_paths():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "sm_paths_bash", os.path.join(HERE, "..", "scripts", "sm_paths.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class BashExeTest(unittest.TestCase):
+    """Sous Windows, `bash` lancé depuis Python est le lanceur WSL (System32 passe avant le PATH) :
+    il faut le chemin de Git Bash, celui qu'utilise Claude Code."""
+
+    def setUp(self):
+        self.P = _sm_paths()
+
+    def test_claude_code_variable_wins(self):
+        env = {"CLAUDE_CODE_GIT_BASH_PATH": r"D:\outils\Git\bin\bash.exe"}
+        self.assertEqual(self.P.bash_exe(env=env, which=lambda n: "/x/bash", nt=True,
+                                         existe=lambda p: True), r"D:\outils\Git\bin\bash.exe")
+
+    def test_windows_skips_wsl_launcher(self):
+        env = {"ProgramFiles": r"C:\Program Files"}
+        attendu = os.path.join(r"C:\Program Files", "Git", "bin", "bash.exe")
+        r = self.P.bash_exe(env=env, which=lambda n: r"C:\Windows\System32\bash.exe", nt=True,
+                            existe=lambda p: p == attendu)
+        self.assertEqual(r, attendu)
+
+    def test_windows_keeps_git_bash_from_path(self):
+        r = self.P.bash_exe(env={}, which=lambda n: r"C:\Program Files\Git\usr\bin\bash.exe",
+                            nt=True, existe=lambda p: False)
+        self.assertEqual(r, r"C:\Program Files\Git\usr\bin\bash.exe")
+
+    def test_unix_uses_path(self):
+        self.assertEqual(self.P.bash_exe(env={}, which=lambda n: "/usr/bin/bash", nt=False,
+                                         existe=lambda p: False), "/usr/bin/bash")
+        self.assertEqual(self.P.bash_exe(env={}, which=lambda n: None, nt=False,
+                                         existe=lambda p: False), "bash")
+
+
+class AucunBashNuTest(unittest.TestCase):
+    """Ni les scripts ni les tests ne lancent `bash` par son nom nu depuis Python."""
+
+    def test_no_bare_bash_in_subprocess_lists(self):
+        import glob
+        import re
+        motif = re.compile(r'\[\s*"bash"\s*,')
+        for p in glob.glob(os.path.join(HERE, "..", "scripts", "*.py")) + \
+                glob.glob(os.path.join(HERE, "*.py")):
+            if os.path.basename(p) == "test_portabilite.py":
+                continue
+            with open(p, encoding="utf-8") as f:
+                self.assertIsNone(motif.search(f.read()), os.path.basename(p))
+
+
+@unittest.skipIf(BASH is None, "bash absent")
+class TildeTest(unittest.TestCase):
+    """macOS (bash 3.2) laisse le \\ de ${p/#$HOME/\\~} : sm_tilde ne dépend pas de la version."""
+
+    def tilde(self, chemin, home="/home/alice"):
+        r = subprocess.run([BASH, "-c", 'source "$1"; sm_tilde "$2"', "_", LIB, chemin],
+                           capture_output=True, text=True, env=dict(os.environ, HOME=home))
+        return r.stdout
+
+    def test_home_prefix_becomes_tilde(self):
+        self.assertEqual(self.tilde("/home/alice/projets/ws"), "~/projets/ws")
+        self.assertEqual(self.tilde("/home/alice"), "~")
+
+    def test_other_paths_unchanged(self):
+        self.assertEqual(self.tilde("/home/alicette/x"), "/home/alicette/x")
+        self.assertEqual(self.tilde("/srv/x"), "/srv/x")
+
+    def test_hook_uses_sm_tilde(self):
+        with open(os.path.join(HERE, "..", "scripts", "hook-memory.sh"), encoding="utf-8") as f:
+            self.assertNotIn("/\\~}", f.read())

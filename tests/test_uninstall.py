@@ -3,6 +3,10 @@ import os
 import subprocess
 import tempfile
 import unittest
+try:
+    from tests._outils import BASH
+except ImportError:                      # découverte lancée depuis tests/
+    from _outils import BASH
 
 HERE = os.path.dirname(__file__)
 LIB = os.path.join(HERE, "..", "scripts", "lib.sh")
@@ -13,12 +17,12 @@ UNINSTALL = os.path.join(HERE, "..", "scripts", "uninstall.sh")
 def call(reg, *argv):
     """Source lib.sh (avec SM_REGISTRY=reg) puis exécute `argv` (func + args). Renvoie le résultat."""
     env = dict(os.environ, SM_REGISTRY=reg)
-    return subprocess.run(["bash", "-c", 'source "$1"; shift; "$@"', "_", LIB, *argv],
+    return subprocess.run([BASH, "-c", 'source "$1"; shift; "$@"', "_", LIB, *argv],
                           capture_output=True, text=True, env=env)
 
 
 def slug_of(path):
-    return subprocess.run(["bash", "-c", 'source "$1"; sm_slug "$2"', "_", LIB, path],
+    return subprocess.run([BASH, "-c", 'source "$1"; sm_slug "$2"', "_", LIB, path],
                           capture_output=True, text=True).stdout.strip()
 
 
@@ -78,7 +82,7 @@ class UnlinkVaultTest(unittest.TestCase):
 
     def _run(self, project_dir):
         env = dict(os.environ, SM_REGISTRY=self.reg)
-        return subprocess.run(["bash", UNLINK, project_dir],
+        return subprocess.run([BASH, UNLINK, project_dir],
                               capture_output=True, text=True, env=env)
 
     def test_removes_symlink_and_entry_keeps_clone(self):
@@ -138,7 +142,7 @@ class UninstallTest(unittest.TestCase):
     def _run(self, *flags):
         env = dict(os.environ, HOME=self.home, SM_REGISTRY=self.reg)
         env.pop("SHARED_MEMORY_HOME", None)
-        return subprocess.run(["bash", UNINSTALL, "--yes", *flags],
+        return subprocess.run([BASH, UNINSTALL, "--yes", *flags],
                               capture_output=True, text=True, env=env)
 
     def test_removes_plugin_and_caches_keeps_vaults(self):
@@ -159,21 +163,21 @@ class UninstallTest(unittest.TestCase):
     def test_empty_home_aborts_nothing_removed(self):
         env = dict(os.environ, HOME="", SM_REGISTRY=self.reg)
         env.pop("SHARED_MEMORY_HOME", None)
-        r = subprocess.run(["bash", UNINSTALL, "--yes"], capture_output=True, text=True, env=env)
+        r = subprocess.run([BASH, UNINSTALL, "--yes"], capture_output=True, text=True, env=env)
         self.assertNotEqual(r.returncode, 0)
         self.assertTrue(os.path.isdir(os.path.join(self.smroot, "plugin")))   # rien supprimé
 
     def test_root_home_aborts_nothing_removed(self):
         env = dict(os.environ, HOME="/", SM_REGISTRY=self.reg)
         env.pop("SHARED_MEMORY_HOME", None)
-        r = subprocess.run(["bash", UNINSTALL, "--yes"], capture_output=True, text=True, env=env)
+        r = subprocess.run([BASH, UNINSTALL, "--yes"], capture_output=True, text=True, env=env)
         self.assertNotEqual(r.returncode, 0)
         self.assertTrue(os.path.isdir(os.path.join(self.smroot, "plugin")))   # rien supprimé
 
     def test_non_tty_without_yes_aborts(self):
         env = dict(os.environ, HOME=self.home, SM_REGISTRY=self.reg)
         env.pop("SHARED_MEMORY_HOME", None)
-        r = subprocess.run(["bash", UNINSTALL], capture_output=True, text=True,
+        r = subprocess.run([BASH, UNINSTALL], capture_output=True, text=True,
                            env=env, stdin=subprocess.DEVNULL)
         self.assertEqual(r.returncode, 1)
         self.assertTrue(os.path.isdir(os.path.join(self.smroot, "plugin")))   # rien supprimé

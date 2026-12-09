@@ -6,6 +6,10 @@ import subprocess
 import tempfile
 import time
 import unittest
+try:
+    from tests._outils import BASH
+except ImportError:                      # découverte lancée depuis tests/
+    from _outils import BASH
 
 HERE = os.path.dirname(__file__)
 LIB = os.path.join(HERE, "..", "scripts", "lib.sh")
@@ -32,7 +36,7 @@ def init_repo(clone):
 
 
 def count_unpromoted(clone):
-    r = subprocess.run(["bash", "-c", 'source "$1"; sm_count_unpromoted "$2"', "_", LIB, clone],
+    r = subprocess.run([BASH, "-c", 'source "$1"; sm_count_unpromoted "$2"', "_", LIB, clone],
                        capture_output=True, text=True)
     return r.stdout.strip()
 
@@ -42,7 +46,7 @@ def health_issues(clone, project_dir, pull_failed="0", home=None):
     if home:
         env["HOME"] = home
     r = subprocess.run(
-        ["bash", "-c", 'source "$1"; sm_health_issues "$2" "$3" "$4"',
+        [BASH, "-c", 'source "$1"; sm_health_issues "$2" "$3" "$4"',
          "_", LIB, clone, project_dir, pull_failed],
         capture_output=True, text=True, env=env)
     return r.returncode, r.stdout.strip()
@@ -119,7 +123,7 @@ def run_hook(mode, project_dir, registry, home=None, **extra):
         env.pop("SHARED_MEMORY_SYSTEM_MESSAGE", None)   # le mode texte reste le défaut testé
     if home:
         env["HOME"] = home
-    r = subprocess.run(["bash", HOOK, mode], input="", capture_output=True, text=True, env=env)
+    r = subprocess.run([BASH, HOOK, mode], input="", capture_output=True, text=True, env=env)
     return r.returncode, r.stdout.strip()
 
 
@@ -688,7 +692,7 @@ class PlanProposalTest(unittest.TestCase):
                    SM_CONFIG_DIR=os.path.join(self.home, ".config", "shared-memory"),
                    SM_REGISTRY=os.path.join(self.home, ".config", "shared-memory", "registry.json"))
         env.pop("SHARED_MEMORY_SYSTEM_MESSAGE", None)
-        r = subprocess.run(["bash", HOOK, "start"], input="", capture_output=True, text=True, env=env)
+        r = subprocess.run([BASH, HOOK, "start"], input="", capture_output=True, text=True, env=env)
         self.assertEqual(r.returncode, 0)
         return r.stdout
 
@@ -709,7 +713,7 @@ class PlanProposalTest(unittest.TestCase):
         out = self.hook(bizarre)
         ligne = next(l for l in out.splitlines() if "reporter" in l)
         cmd = ligne.split("lance : ", 1)[1].split(" (la question", 1)[0]
-        r = subprocess.run(["bash", "-c", "printf '%s\\n' " + cmd.split(" reporter ", 1)[1]],
+        r = subprocess.run([BASH, "-c", "printf '%s\\n' " + cmd.split(" reporter ", 1)[1]],
                            capture_output=True, text=True)
         self.assertEqual(r.stdout.strip(), bizarre)
 

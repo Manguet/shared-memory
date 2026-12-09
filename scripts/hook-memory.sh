@@ -70,7 +70,7 @@ if [ "$MODE" = "start" ]; then
         fichier="$(champ fichier)"
         if [ -n "$fichier" ]; then
           printf '%s\n' "${TAG} Au début de ta toute première réponse de cette session, affiche tel quel à l'utilisateur (accents graves compris) :"
-          printf '%s\n' "${TAG} Le fichier de découpage de ce projet (${fichier/#$HOME/\~}) est illisible ou incomplet. Lance /memory-doctor."
+          printf '%s\n' "${TAG} Le fichier de découpage de ce projet ($(sm_tilde "$fichier")) est illisible ou incomplet. Lance /memory-doctor."
           exit 0
         fi ;;
       *'"action": "proposer"'*)
@@ -79,9 +79,9 @@ if [ "$MODE" = "start" ]; then
           printf '%s\n' "${TAG} Au début de ta toute première réponse de cette session, affiche tel quel à l'utilisateur (accents graves compris) :"
           case "$check" in
             *'"brouillon": true'*)
-              printf '%s\n' "${TAG} Découpage en attente des URL des vaults pour ce projet (${racine/#$HOME/\~}). Lance /memory-plan pour le reprendre, ou réponds « plus tard »." ;;
+              printf '%s\n' "${TAG} Découpage en attente des URL des vaults pour ce projet ($(sm_tilde "$racine")). Lance /memory-plan pour le reprendre, ou réponds « plus tard »." ;;
             *)
-              printf '%s\n' "${TAG} Pas encore de mémoire d'équipe pour ce projet (${racine/#$HOME/\~}). Lance /memory-plan pour une proposition de découpage, ou réponds « plus tard »." ;;
+              printf '%s\n' "${TAG} Pas encore de mémoire d'équipe pour ce projet ($(sm_tilde "$racine")). Lance /memory-plan pour une proposition de découpage, ou réponds « plus tard »." ;;
           esac
           printf '%s\n' "<!-- Si l'utilisateur répond « plus tard », lance : python3 $(printf '%q' "$HERE/sm_paths.py") reporter $(printf '%q' "$racine") (la question ne sera plus posée pour ce projet). -->"
           exit 0
@@ -181,7 +181,7 @@ fi
 if [ -n "$aside" ]; then
   nb_aside="$(printf '%s\n' "$aside" | grep -c .)"
   liste_aside="$(printf '%s\n' "$aside" | cut -f1 | paste -sd ',' - | sed 's/,/, /g')"
-  recall+=$'\n'"${TAG} Attention, ta version de ${nb_aside} fait(s) différait de celle de l'équipe (${liste_aside}). Elle est mise de côté dans ${aside_dir/#$HOME/\~}, ta mémoire suit maintenant la version de l'équipe. Pour comparer et garder la bonne, demande « compare mes versions mises de côté »."
+  recall+=$'\n'"${TAG} Attention, ta version de ${nb_aside} fait(s) différait de celle de l'équipe (${liste_aside}). Elle est mise de côté dans $(sm_tilde "$aside_dir"), ta mémoire suit maintenant la version de l'équipe. Pour comparer et garder la bonne, demande « compare mes versions mises de côté »."
 fi
 if [ -n "$blocked" ]; then
   nb_blocked="$(printf '%s\n' "$blocked" | grep -c .)"

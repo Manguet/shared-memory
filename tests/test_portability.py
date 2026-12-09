@@ -6,6 +6,10 @@ import os
 import subprocess
 import tempfile
 import unittest
+try:
+    from tests._outils import BASH
+except ImportError:                      # découverte lancée depuis tests/
+    from _outils import BASH
 
 HERE = os.path.dirname(__file__)
 LIB = os.path.join(HERE, "..", "scripts", "lib.sh")
@@ -35,7 +39,7 @@ def write(path, content):
 
 
 def lib(fn, *args, env=None):
-    r = subprocess.run(["bash", "-c", 'source "$1"; shift; "$@"', "_", LIB, fn, *args],
+    r = subprocess.run([BASH, "-c", 'source "$1"; shift; "$@"', "_", LIB, fn, *args],
                        capture_output=True, text=True, env=env)
     return r.stdout.strip()
 
@@ -91,7 +95,7 @@ class Base(unittest.TestCase):
 
     def hook(self, project_dir, mode="start"):
         env = dict(self.env, CLAUDE_PROJECT_DIR=project_dir)
-        r = subprocess.run(["bash", HOOK, mode], input="", capture_output=True, text=True, env=env)
+        r = subprocess.run([BASH, HOOK, mode], input="", capture_output=True, text=True, env=env)
         self.assertEqual(r.returncode, 0)
         return r.stdout
 
@@ -110,7 +114,10 @@ class LookupTest(Base):
 
     def test_decl_found_from_subdirectory(self):
         out = lib("sm_project_vault_decl", self.sub, env=self.env)
-        self.assertEqual(out.split("\t"), [self.remote, self.project])
+        # Le dossier du fichier est résolu (macOS : /var -> /private/var).
+        url, dossier = out.split("\t")
+        self.assertEqual(url, self.remote)
+        self.assertEqual(os.path.realpath(dossier), os.path.realpath(self.project))
 
     def test_no_decl_is_empty(self):
         self.assertEqual(lib("sm_project_vault_decl", self.home, env=self.env), "")
@@ -250,7 +257,7 @@ class SetupFromDeclTest(Base):
     def test_setup_reads_url_from_project_file(self):
         clone2 = os.path.join(self.d, "clone2")
         env = dict(self.env)
-        r = subprocess.run(["bash", SETUP, "", clone2, self.sub], capture_output=True, text=True, env=env)
+        r = subprocess.run([BASH, SETUP, "", clone2, self.sub], capture_output=True, text=True, env=env)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn(".shared-memory.json", r.stdout)
         self.assertTrue(os.path.isdir(os.path.join(clone2, ".git")))
@@ -258,7 +265,7 @@ class SetupFromDeclTest(Base):
     def test_setup_without_url_nor_file_fails_clearly(self):
         nowhere = os.path.join(self.d, "sans-decl")
         os.makedirs(nowhere)
-        r = subprocess.run(["bash", SETUP, "", "", nowhere], capture_output=True, text=True, env=self.env)
+        r = subprocess.run([BASH, SETUP, "", "", nowhere], capture_output=True, text=True, env=self.env)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn(".shared-memory.json", r.stderr)
 

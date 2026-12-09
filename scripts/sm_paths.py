@@ -4,7 +4,38 @@ import json
 import posixpath
 import os
 import re
+import shutil
 import subprocess
+
+
+def bash_exe(env=None, which=shutil.which, nt=(os.name == "nt"), existe=os.path.isfile):
+    """Chemin de bash à lancer depuis Python.
+
+    Sous Windows, CreateProcess cherche dans System32 avant le PATH : `bash` y désigne le lanceur
+    WSL, pas Git Bash. On prend donc, dans l'ordre : la variable de Claude Code
+    CLAUDE_CODE_GIT_BASH_PATH, le bash du PATH s'il n'est pas le lanceur WSL, puis les
+    emplacements d'installation de Git. Ailleurs, le bash du PATH."""
+    env = os.environ if env is None else env
+    choisi = env.get("CLAUDE_CODE_GIT_BASH_PATH")
+    if choisi and existe(choisi):
+        return choisi
+    trouve = which("bash")
+    if not nt:
+        return trouve or "bash"
+    bas = (trouve or "").lower().replace("/", "\\")
+    if trouve and "\\system32\\" not in bas and "\\windowsapps\\" not in bas:
+        return trouve
+    racines = [env.get("ProgramFiles"), env.get("ProgramW6432"), env.get("ProgramFiles(x86)")]
+    if env.get("LOCALAPPDATA"):
+        racines.append(os.path.join(env["LOCALAPPDATA"], "Programs"))
+    for racine in racines:
+        if not racine:
+            continue
+        for rel in (("Git", "bin", "bash.exe"), ("Git", "usr", "bin", "bash.exe")):
+            candidat = os.path.join(racine, *rel)
+            if existe(candidat):
+                return candidat
+    return trouve or "bash"
 
 
 def slug(directory):

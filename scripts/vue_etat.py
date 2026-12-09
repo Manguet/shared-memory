@@ -364,7 +364,7 @@ def sante(clone, depots):
         for depot in depots or []:
             try:
                 r = subprocess.run(
-                    ["bash", "-c", 'source "$1"; sm_health_issues "$2" "$3" 0', "_",
+                    [sm_paths.bash_exe(), "-c", 'source "$1"; sm_health_issues "$2" "$3" 0', "_",
                      _LIB_SH, clone, depot],
                     capture_output=True, text=True, timeout=5, errors="replace")
             except (OSError, subprocess.SubprocessError):

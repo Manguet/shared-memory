@@ -5,6 +5,10 @@ import os
 import subprocess
 import tempfile
 import unittest
+try:
+    from tests._outils import BASH
+except ImportError:                      # découverte lancée depuis tests/
+    from _outils import BASH
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.join(HERE, "..", "scripts")
@@ -129,7 +133,7 @@ class DeclTest(unittest.TestCase):
     def test_lib_wrapper_output(self):
         def lib(target):
             return subprocess.run(
-                ["bash", "-c", 'source "$1"; sm_project_vault_decl "$2"', "_",
+                [BASH, "-c", 'source "$1"; sm_project_vault_decl "$2"', "_",
                  os.path.join(SCRIPTS, "lib.sh"), target],
                 capture_output=True, text=True).stdout.strip()
         self.assertEqual(lib(self.dsn), "U2\t" + self.ws)

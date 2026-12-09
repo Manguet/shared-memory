@@ -12,6 +12,10 @@ import tempfile
 import time
 import unittest
 import urllib.request
+try:
+    from tests._outils import BASH
+except ImportError:                      # découverte lancée depuis tests/
+    from _outils import BASH
 
 ROOT = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 VIEW_SH = os.path.join(ROOT, "scripts", "view.sh")
@@ -118,7 +122,7 @@ class ViewShBase(unittest.TestCase):
 
     def lancer(self):
         debut = time.monotonic()
-        r = subprocess.run(["bash", VIEW_SH], env=self.env(), capture_output=True, text=True,
+        r = subprocess.run([BASH, VIEW_SH], env=self.env(), capture_output=True, text=True,
                            timeout=60)
         self.duree = time.monotonic() - debut
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)

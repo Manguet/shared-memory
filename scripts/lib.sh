@@ -35,6 +35,17 @@ sm_timeout() {
   return "$rc"
 }
 
+# Chemin affiché avec ~ pour le dossier personnel. ${p/#$HOME/\~} laisse le \ sous bash 3.2
+# (macOS), d'où cette fonction.
+sm_tilde() {
+  local p="$1"
+  case "$p" in
+    "$HOME") printf '~' ;;
+    "$HOME"/*) printf '~%s' "${p#"$HOME"}" ;;
+    *) printf '%s' "$p" ;;
+  esac
+}
+
 SM_CONFIG_DIR="${SM_CONFIG_DIR:-$HOME/.config/shared-memory}"
 SM_REGISTRY="${SM_REGISTRY:-$SM_CONFIG_DIR/registry.json}"
 
