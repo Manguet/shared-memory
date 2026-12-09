@@ -271,7 +271,10 @@ def make_handler(vaults, template, assets_dir=None):
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
-            self.wfile.write(data)
+            try:
+                self.wfile.write(data)
+            except (BrokenPipeError, ConnectionResetError):
+                pass                             # client parti avant la fin : rien à faire
 
         def _fail(self, code, message):
             """Erreur : JSON pour /api/*, texte brut pour les routes historiques."""
@@ -328,7 +331,7 @@ def make_handler(vaults, template, assets_dir=None):
             return {"mienne": mienne, "equipe": vue_etat.version_equipe(vault, f)}
 
         def _api_get(self, name, vault, query):
-            depots = next(v["depots"] for v in vlist if v["clone"] == vault)
+            depots = next((v["depots"] for v in vlist if v["clone"] == vault), [])
             if name == "faits":
                 return bv.collect_facts(vault, include_body=False)[0]
             if name == "resume":
@@ -361,7 +364,8 @@ def make_handler(vaults, template, assets_dir=None):
                 if u.path.startswith("/assets/"):
                     self._static(unquote(u.path[len("/assets/"):]))
                     return
-                vault = self._vault(u.query)
+                if u.path != "/":                    # la page elle-même ne dépend d'aucun vault
+                    vault = self._vault(u.query)
                 if u.path == "/":
                     # Le front ne lit que la liste des vaults et le jeton : les faits passent
                     # par /api/faits, jamais par la page.
@@ -402,7 +406,7 @@ def make_handler(vaults, template, assets_dir=None):
             except vue_actions.ActionError as e:
                 self._fail(e.status, e.message)
             except OSError:
-                self._fail(500, "page indisponible")
+                self._fail(500, "lecture impossible sur le disque")
             except Exception:
                 self._fail(500, "erreur interne")
 
