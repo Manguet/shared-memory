@@ -106,7 +106,7 @@ def _restamp_file(path, date):
     with open(path, encoding="utf-8", errors="surrogateescape") as fh:
         text = fh.read()
     new = set_reviewed(text, date)
-    with open(path, "w", encoding="utf-8", errors="surrogateescape") as fh:
+    with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="\n") as fh:
         fh.write(new)
 
 

@@ -51,6 +51,16 @@ class JournalTest(unittest.TestCase):
         r = journal.read(self.clone, limit=1000)
         self.assertEqual((len(r), r[0]["message"], r[-1]["message"]), (500, "509", "10"))
 
+    def test_trim_drops_broken_lines_first(self):
+        for i in range(500):
+            journal.append(self.clone, "SYNC", str(i))
+        with open(journal.journal_path(self.clone), "a") as f:
+            f.write("pas du json\n" * 50)              # à la fin : dans les 500 dernières lignes
+        journal.trim(self.clone, keep=500)
+        self.assertEqual(len(journal.read(self.clone, limit=1000)), 500)
+        with open(journal.journal_path(self.clone)) as f:
+            self.assertNotIn("pas du json", f.read())
+
     def test_broken_lines_ignored(self):
         os.makedirs(os.path.dirname(journal.journal_path(self.clone)), exist_ok=True)
         with open(journal.journal_path(self.clone), "a") as f:

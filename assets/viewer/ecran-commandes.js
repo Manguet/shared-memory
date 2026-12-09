@@ -18,7 +18,7 @@
     ]},
     {titre: 'Relire et entretenir', commandes: [
       {nom: '/memory-review', texte: 'Relire les propositions et fusionner celles qui sont justes.'},
-      {nom: '/memory-refresh', texte: 'Revérifier contre le code les faits revus il y a 90 jours ou plus.'},
+      {nom: '/memory-refresh', texte: 'Revérifier contre le code les faits qui n\'ont pas été revus depuis longtemps.'},
       {nom: '/memory-lint', texte: 'Signaler les défauts de format et corriger ce qui est mécanique.'},
       {nom: '/memory-eval', texte: 'Mesurer si le bon fait remonte pour des questions réalistes.'},
     ]},

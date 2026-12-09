@@ -1,4 +1,4 @@
-/* Écran « À revérifier » : faits revus il y a 90 jours ou plus (ou jamais), faits citant du code
+/* Écran « À revérifier » : faits revus trop anciennement (seuil du serveur) ou jamais, faits citant du code
  * disparu, constats du lint (correction automatique de ce qui est mécanique).
  */
 (function (SM) {
@@ -22,13 +22,13 @@
     return d ? html`<span class="warn">revu le ${d}</span>` : html`<span class="warn">jamais revu</span>`;
   }
 
-  function cartePerimes(liste) {
+  function cartePerimes(liste, seuil) {
     const entete = html`<h2>Faits à revérifier ${boutonCopier('/memory-refresh')}</h2>`;
     if (!liste.length) {
-      return html`<div class="carte">${entete}<div class="ok">Rien à revérifier, tous les faits ont été revus il y a moins de 90 jours.</div></div>`;
+      return html`<div class="carte">${entete}<div class="ok">Rien à revérifier, tous les faits ont été revus il y a moins de ${seuil} jours.</div></div>`;
     }
     return html`<div class="carte">${entete}
-      <p class="mut note">Revus il y a 90 jours ou plus, ou jamais. <span class="mono">/memory-refresh</span> les revérifie contre le code avec Claude. Si tu l'as déjà fait toi-même, marque le fait comme revu.</p>
+      <p class="mut note">Revus il y a ${seuil} jours ou plus, ou jamais. <span class="mono">/memory-refresh</span> les revérifie contre le code avec Claude. Si tu l'as déjà fait toi-même, marque le fait comme revu.</p>
       <table>
         <tr><th>Fait</th><th>Domaine</th><th>Dernière revue</th><th></th></tr>
         ${liste.map(f => html`<tr>
@@ -124,7 +124,7 @@
     const disparus = r && Array.isArray(r.code_disparu) ? r.code_disparu : [];
     SM.remplir(conteneur, html`
       <h1 class="ecran-titre">À revérifier</h1>
-      ${cartePerimes(perimes)}
+      ${cartePerimes(perimes, (r && r.seuil_jours) || 90)}
       ${carteCodeDisparu(disparus)}
       ${carteQualite(Array.isArray(qualite) ? qualite : null)}`);
     conteneur.addEventListener('click', surClic);

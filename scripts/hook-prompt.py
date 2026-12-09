@@ -2,9 +2,10 @@
 """Hook UserPromptSubmit : à chaque message, cherche les faits proches dans la mémoire d'équipe et
 les glisse à Claude en pointeurs, sans qu'il ait à penser à appeler search_memory.
 
-Passe par le canal du serveur MCP de la session (sm_canal), qui a déjà le modèle chargé : la
-question prend quelques dizaines de millisecondes. Sans serveur, sans recherche sémantique ou sans
-résultat pertinent, le hook ne dit rien (aucun bruit, aucune attente). Un fait déjà signalé dans
+Passe par le service de recherche du poste (sm_service), qui a déjà le modèle chargé : la
+question prend quelques dizaines de millisecondes. S'il ne tourne pas, le hook le lance en fond
+pour le message suivant. Sans service, sans recherche sémantique ou sans résultat pertinent, le
+hook ne dit rien (aucun bruit, aucune attente). Un fait déjà signalé dans
 la session ne l'est pas une deuxième fois. Ne bloque jamais le message : sort toujours en 0.
 """
 import importlib.util
@@ -65,14 +66,14 @@ def main():
     if not prompt or prompt[0] in "/!" or len(prompt.split()) < MOTS_MIN:
         return
     projet = os.environ.get("CLAUDE_PROJECT_DIR") or entree.get("cwd") or os.getcwd()
-    paths = _load("sm_paths", "sm_paths.py")
-    canal = _load("sm_canal", "sm_canal.py")
-    slug = paths.slug(projet)
-    rep = canal.interroger(slug, prompt[:2000], k=K, timeout=TIMEOUT)
+    service = _load("sm_service", "sm_service.py")
+    if not service.assurer_service(service.version_plugin()):
+        return
+    rep = service.interroger(projet, prompt[:2000], k=K, timeout=TIMEOUT)
     if not rep or rep.get("vector_inactive") or not rep.get("results"):
         return
     session = re.sub(r"[^A-Za-z0-9_-]", "", str(entree.get("session_id") or "sans-session"))[:64]
-    vus_chemin = os.path.join(canal.dossier(slug), "vus-%s" % (session or "sans-session"))
+    vus_chemin = os.path.join(service.dossier_run(), "vus-%s" % (session or "sans-session"))
     vus = _deja_vus(vus_chemin)
     vault = str(rep.get("vault") or "")
     nouveaux = [r for r in rep["results"] if isinstance(r, dict) and r.get("file")
@@ -91,7 +92,7 @@ def main():
     _menage(os.path.dirname(vus_chemin))
     try:
         os.makedirs(os.path.dirname(vus_chemin), mode=0o700, exist_ok=True)
-        with open(vus_chemin, "a", encoding="utf-8") as f:
+        with open(vus_chemin, "a", encoding="utf-8", newline="\n") as f:
             for r in nouveaux:
                 f.write(r["file"] + "\n")
     except OSError:

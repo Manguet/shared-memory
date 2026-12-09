@@ -195,7 +195,8 @@
     {nom: 'commandes', titre: 'Commandes', icone: 'lignes'},
   ];
 
-  const ecrans = {};
+  // Sans prototype : un écran ne peut pas être « constructor » ou « toString » hérité d'Object.
+  const ecrans = Object.create(null);
   const etat = {vault: 0, ecran: 'accueil', resume: null, minuterie: null};
 
   function donnees() {
@@ -250,7 +251,12 @@
   /** Résumé du vault courant (/api/resume), gardé jusqu'au prochain rafraîchissement. */
   function resume() {
     if (!etat.resume) {
-      etat.resume = api('GET', '/api/resume').catch(e => { etat.resume = null; throw e; });
+      // N'oublie que sa propre demande : celle d'un autre vault, lancée entre-temps, reste.
+      const demande = api('GET', '/api/resume').catch(e => {
+        if (etat.resume === demande) etat.resume = null;
+        throw e;
+      });
+      etat.resume = demande;
     }
     return etat.resume;
   }
@@ -393,7 +399,8 @@
       const k = c[e.nom];
       const badge = k ? html`<span class="n ${k.alerte && k.n > 0 ? 'warn' : ''}">${k.n}</span>` : '';
       return html`<button type="button" class="entree ${e.nom === etat.ecran ? 'actif' : ''}" data-aller="${e.nom}"
-        ${e.nom === etat.ecran ? brut('aria-current="page"') : ''} title="${e.titre}">${icone(e.icone)}<span class="libelle">${e.titre}</span>${badge}</button>`;
+        ${e.nom === etat.ecran ? brut('aria-current="page"') : ''} title="${e.titre}"
+        aria-label="${k ? e.titre + ', ' + k.n : e.titre}">${icone(e.icone)}<span class="libelle">${e.titre}</span>${badge}</button>`;
     })}`);
   }
 

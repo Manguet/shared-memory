@@ -14,7 +14,27 @@ sur sa machine.
 - **Claude Code** (déjà installé si tu l'utilises pour coder).
 - **git**, **python3**.
 - Un **compte sur le serveur git du vault** (GitLab, GitHub ou autre) : le plugin est **public** (clone sans auth), mais l'accès au **vault privé** de l'équipe est requis pour `/memory-setup`. Auth : clé SSH déclarée sur ce serveur, ou token HTTPS (voir §B.1).
-- **Optionnel** : `fastembed` (`pip install fastembed`) pour la **recherche sémantique** de `search_memory` ; sans lui, repli automatique sur grep. `/memory-doctor` le diagnostique et propose l'install.
+- **Optionnel mais conseillé** : `fastembed` pour la **recherche sémantique** de `search_memory`, qui économise des tokens. Sans lui, repli automatique par mots-clés. `/memory-doctor` le diagnostique et lance `scripts/installer-recherche.py`, qui choisit la bonne commande pour ton poste.
+
+### Systèmes
+
+| Système | État |
+|---|---|
+| Linux | pris en charge, testé à chaque push |
+| macOS | pris en charge, testé sur chaque pull request |
+| Windows | **via WSL** (voir ci-dessous). Claude Code lancé directement sous Windows n'est pas encore pris en charge. |
+
+**Sous Windows, passe par WSL.** Le plugin branche la mémoire de Claude Code par un lien
+symbolique, que Windows ne crée pas de la même façon. Dans WSL, tout fonctionne comme sous Linux :
+
+1. Installe WSL et Ubuntu, dans PowerShell en administrateur : `wsl --install`, puis redémarre.
+2. Ouvre « Ubuntu » et installe les outils : `sudo apt update && sudo apt install -y git python3 python3-pip`.
+3. Installe et lance Claude Code **dans Ubuntu** (pas dans PowerShell), puis suis la partie B ci-dessous.
+4. Garde tes projets dans le système de fichiers Linux (`~/projets/...`) plutôt que sous `/mnt/c/` :
+   git et les hooks y sont bien plus rapides.
+
+La vue `/memory-ui` s'ouvre dans ton navigateur Windows habituel : clique le lien `http://127.0.0.1:…`
+affiché.
 
 Vérifie tout d'un coup :
 
@@ -159,7 +179,7 @@ claude --plugin-dir /var/www/shared-memory
   par `/memory-ui` (le viewer est servi par un petit serveur local ; tu peux y lire **et gérer**
   les faits, créer/éditer/supprimer, en brouillon local, à partager ensuite via `/memory-promote`).
 - **`search_memory` indique « recherche sémantique inactive » (repli grep)** → `fastembed` n'est pas
-  installé ; lancer `/memory-doctor`, qui propose `pip install fastembed`.
+  installé ; lancer `/memory-doctor`, qui propose `scripts/installer-recherche.py`.
 - **`git clone` du vault refusé** → accès non accordé au repo privé, ou auth git absente
   (clé SSH déclarée sur le serveur git, ou token HTTPS). `/memory-doctor` vérifie l'accès au dépôt.
 - **`~/.claude/projects/<slug>/` n'existe pas** → le projet n'a jamais été ouvert dans Claude

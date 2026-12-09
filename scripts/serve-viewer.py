@@ -113,14 +113,27 @@ def _rel_for(name, domain):
     return (domain + "/" + name + ".md") if domain else (name + ".md")
 
 
-def _safe_path(vault, rel):
-    vault_real = os.path.realpath(vault)
+def _dans_vault(vault, rel, message):
+    """Chemin absolu de `rel` dans le vault, ou ApiError 404.
+
+    Seul contrôle de chemin du serveur : résolu par realpath (liens symboliques compris), il doit
+    rester sous le vault, et jamais sous son dossier .git. Le garde startswith porte directement
+    sur le chemin renvoyé (forme reconnue par les analyseurs comme CodeQL)."""
+    base = os.path.realpath(vault)
     try:
-        full = os.path.realpath(os.path.join(vault, rel))
+        full = os.path.realpath(os.path.join(base, rel or ""))
     except (ValueError, OSError):
-        raise ApiError(404, "chemin invalide")
-    inside = full == vault_real or full.startswith(vault_real + os.sep)
-    if not rel or not inside or not full.endswith(".md"):
+        raise ApiError(404, message)
+    if not rel or not full.startswith(base + os.sep):
+        raise ApiError(404, message)
+    if full == os.path.join(base, ".git") or full.startswith(os.path.join(base, ".git") + os.sep):
+        raise ApiError(404, message)
+    return full
+
+
+def _safe_path(vault, rel):
+    full = _dans_vault(vault, rel, "chemin hors vault")
+    if not full.endswith(".md"):
         raise ApiError(404, "chemin hors vault")
     return full
 
@@ -150,7 +163,7 @@ def create_fact(vault, data):
     if os.path.exists(full):
         raise ApiError(400, "un fait « %s » existe déjà ici" % name)
     os.makedirs(os.path.dirname(full), exist_ok=True)
-    with open(full, "w", encoding="utf-8") as f:
+    with open(full, "w", encoding="utf-8", newline="\n") as f:
         f.write(_fact_text(name, desc, typ, body, local=local))
     reshard.reshard(vault)
     _journal(vault, "FAIT", "fait créé : %s" % _rel_for(name, domain))
@@ -169,7 +182,7 @@ def update_fact(vault, file, data):
     # contre le code ») : modifier ou déplacer un fait garde sa date d'origine.
     reviewed = None if data.get("verifie") is True else _reviewed_origine(old)
     os.makedirs(os.path.dirname(new), exist_ok=True)
-    with open(new, "w", encoding="utf-8") as f:
+    with open(new, "w", encoding="utf-8", newline="\n") as f:
         f.write(_fact_text(name, desc, typ, body, reviewed=reviewed, local=local))
     if new != old:
         os.remove(old)
@@ -189,12 +202,7 @@ def delete_fact(vault, file):
 
 
 def _safe_dir(vault, name):
-    vault_real = os.path.realpath(vault)
-    full = os.path.realpath(os.path.join(vault, name))
-    inside = full.startswith(vault_real + os.sep)
-    if not name or not inside:
-        raise ApiError(404, "domaine hors vault")
-    return full
+    return _dans_vault(vault, name, "domaine hors vault")
 
 
 def _patch_memory_domain(vault, old, new):
@@ -209,7 +217,7 @@ def _patch_memory_domain(vault, old, new):
         if ptr_old in line:                      # ligne de domaine : patch pointeur + libellé en gras
             line = line.replace(ptr_old, ptr_new).replace("**%s**" % old, "**%s**" % new)
         out.append(line)
-    with open(path, "w", encoding="utf-8", errors="surrogateescape") as f:
+    with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="\n") as f:
         f.write("".join(out))
 
 
@@ -263,7 +271,10 @@ def make_handler(vaults, template, assets_dir=None):
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
-            self.wfile.write(data)
+            try:
+                self.wfile.write(data)
+            except (BrokenPipeError, ConnectionResetError):
+                pass                             # client parti avant la fin : rien à faire
 
         def _fail(self, code, message):
             """Erreur : JSON pour /api/*, texte brut pour les routes historiques."""
@@ -297,9 +308,12 @@ def make_handler(vaults, template, assets_dir=None):
                     or "/" in name or "\\" in name or "\0" in name):
                 raise ApiError(404, "not found")
             try:
-                present = name in os.listdir(assets_dir)
-                full = os.path.join(assets_dir, name)
-                if not present or not os.path.isfile(full):
+                # Le nom servi vient de la liste du dossier, jamais de la requête.
+                trouve = next((n for n in os.listdir(assets_dir) if n == name), None)
+                if trouve is None:
+                    raise ApiError(404, "not found")
+                full = os.path.join(assets_dir, trouve)
+                if not os.path.isfile(full):
                     raise ApiError(404, "not found")
                 with open(full, "rb") as f:
                     data = f.read()
@@ -317,7 +331,7 @@ def make_handler(vaults, template, assets_dir=None):
             return {"mienne": mienne, "equipe": vue_etat.version_equipe(vault, f)}
 
         def _api_get(self, name, vault, query):
-            depots = next(v["depots"] for v in vlist if v["clone"] == vault)
+            depots = next((v["depots"] for v in vlist if v["clone"] == vault), [])
             if name == "faits":
                 return bv.collect_facts(vault, include_body=False)[0]
             if name == "resume":
@@ -333,10 +347,14 @@ def make_handler(vaults, template, assets_dir=None):
             if name == "comparer":
                 return self._comparer(vault, query)
             if name == "qualite":
-                return vue_etat.qualite(vault)
+                constats = vue_etat.qualite(vault)
+                if constats is None:
+                    raise ApiError(500, "contrôle de qualité impossible")
+                return constats
             if name == "a-reverifier":
                 return {"perimes": _perimes(vault),
-                        "code_disparu": vue_etat.code_disparu(vault, depots)}
+                        "code_disparu": vue_etat.code_disparu(vault, depots),
+                        "seuil_jours": vue_etat.stale.STALE_DAYS}
             raise ApiError(404, "not found")
 
         def do_GET(self):
@@ -347,8 +365,8 @@ def make_handler(vaults, template, assets_dir=None):
                 if u.path.startswith("/assets/"):
                     self._static(unquote(u.path[len("/assets/"):]))
                     return
-                vault = self._vault(u.query)
-                vault_real = os.path.realpath(vault)
+                if u.path != "/":                    # la page elle-même ne dépend d'aucun vault
+                    vault = self._vault(u.query)
                 if u.path == "/":
                     # Le front ne lit que la liste des vaults et le jeton : les faits passent
                     # par /api/faits, jamais par la page.
@@ -363,11 +381,10 @@ def make_handler(vaults, template, assets_dir=None):
                 elif u.path == "/fact":
                     f = (parse_qs(u.query).get("f") or [""])[0]
                     try:
-                        full = os.path.realpath(os.path.join(vault, f))
-                    except (ValueError, OSError):   # ex. null byte dans f -> 404 propre, pas 500
+                        full = _safe_path(vault, f)
+                    except ApiError:                 # hors vault, .git, octet nul : 404 propre
                         self._send(404, "not found"); return
-                    inside = full == vault_real or full.startswith(vault_real + os.sep)
-                    if not f or not full.endswith(".md") or not inside or not os.path.isfile(full):
+                    if not os.path.isfile(full):
                         self._send(404, "not found"); return
                     _, body = bv.parse_md(full)
                     self._send(200, body, "text/markdown; charset=utf-8")
@@ -390,7 +407,7 @@ def make_handler(vaults, template, assets_dir=None):
             except vue_actions.ActionError as e:
                 self._fail(e.status, e.message)
             except OSError:
-                self._fail(500, "page indisponible")
+                self._fail(500, "lecture impossible sur le disque")
             except Exception:
                 self._fail(500, "erreur interne")
 

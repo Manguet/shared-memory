@@ -2,6 +2,55 @@
 # Helpers communs aux skills shared-memory.
 set -euo pipefail
 
+# --- Portabilité Linux, macOS, Windows (Git Bash) ----------------------------------------
+
+# Python en UTF-8 partout : sous Windows il lit et écrit en cp1252 par défaut, et les messages
+# (« Mémoire d'équipe ») comme les faits accentués arriveraient abîmés.
+export PYTHONUTF8=1
+export PYTHONIOENCODING=utf-8
+
+# Python : `python3` s'il marche, sinon `python` ou `py -3` (Windows, où `python3` est souvent
+# absent ou n'est qu'un raccourci vers le Microsoft Store). Les scripts appellent `python3`.
+_sm_python_ok() { "$@" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)' >/dev/null 2>&1; }
+if ! _sm_python_ok python3; then
+  if _sm_python_ok python; then
+    python3() { python "$@"; }
+  elif _sm_python_ok py -3; then
+    python3() { py -3 "$@"; }
+  fi
+fi
+
+# Limite de durée : `timeout` s'il existe (Linux, Git Bash), sinon en bash pur (macOS n'a pas
+# `timeout`). Accepte aussi une fonction shell (comme python3 ci-dessus). Code de sortie et sortie
+# de la commande conservés. Le garde n'écrit nulle part : `$(sm_timeout ...)` n'attend pas le délai.
+sm_timeout() {
+  local delai="$1" pid garde rc=0
+  shift
+  if [ "$(type -t "$1")" = file ] && command -v timeout >/dev/null 2>&1; then
+    timeout "$delai" "$@"
+    return
+  fi
+  "$@" &
+  pid=$!
+  ( sleep "$delai"; kill -TERM "$pid" 2>/dev/null ) >/dev/null 2>&1 &
+  garde=$!
+  wait "$pid" || rc=$?
+  kill "$garde" 2>/dev/null || true
+  wait "$garde" 2>/dev/null || true
+  return "$rc"
+}
+
+# Chemin affiché avec ~ pour le dossier personnel. ${p/#$HOME/\~} laisse le \ sous bash 3.2
+# (macOS), d'où cette fonction.
+sm_tilde() {
+  local p="$1"
+  case "$p" in
+    "$HOME") printf '~' ;;
+    "$HOME"/*) printf '~%s' "${p#"$HOME"}" ;;
+    *) printf '%s' "$p" ;;
+  esac
+}
+
 SM_CONFIG_DIR="${SM_CONFIG_DIR:-$HOME/.config/shared-memory}"
 SM_REGISTRY="${SM_REGISTRY:-$SM_CONFIG_DIR/registry.json}"
 

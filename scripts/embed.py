@@ -40,7 +40,7 @@ def load_store(path):
 def save_store(path, store):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         json.dump(store, f)
     os.replace(tmp, path)
 

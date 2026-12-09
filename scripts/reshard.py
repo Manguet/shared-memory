@@ -189,7 +189,7 @@ def _ensure_memory(vault, domain_counts):
     lines = ["# Mémoire : carte des domaines", "", "## Domaines", ""]
     for domain in sorted(domain_counts):
         lines.append("- %s (%s) → index/%s.md" % (domain, _faits(domain_counts[domain]), domain))
-    with open(path, "w", encoding="utf-8", errors="surrogateescape") as f:
+    with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
 
 
@@ -218,7 +218,7 @@ def _add_missing_domains(path, domain_counts):
         while end > head + 1 and not lines[end - 1].strip():
             end -= 1
         out = lines[:end] + new + lines[end:]
-    with open(path, "w", encoding="utf-8", errors="surrogateescape") as f:
+    with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="\n") as f:
         f.write("\n".join(out) + "\n")
 
 
@@ -255,7 +255,7 @@ def _write_all(root, items):
     for rel, content in items:
         dest = os.path.join(root, rel)
         os.makedirs(os.path.dirname(dest) or root, exist_ok=True)
-        with open(dest, "w", encoding="utf-8", errors="surrogateescape") as f:
+        with open(dest, "w", encoding="utf-8", errors="surrogateescape", newline="\n") as f:
             f.write(content)
 
 
@@ -292,7 +292,7 @@ def reshard(vault, max_entries=DEFAULT_MAX):
         for rel, content in reloc:
             dest = os.path.join(vault, rel)
             if not os.path.exists(dest):
-                with open(dest, "w", encoding="utf-8", errors="surrogateescape") as f:
+                with open(dest, "w", encoding="utf-8", errors="surrogateescape", newline="\n") as f:
                     f.write(content)
     finally:
         shutil.rmtree(staging, ignore_errors=True)    # toujours nettoyer le staging

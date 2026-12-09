@@ -10,8 +10,7 @@ D = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(D)
 
 ALL_OK = {"python_ok": lambda: True, "has_fastembed": lambda: True,
-          "model_cached": lambda: True, "mcp_json_present": lambda: True,
-          "externally_managed": lambda: False}
+          "model_cached": lambda: True, "mcp_json_present": lambda: True}
 
 
 def by_name(checks):
@@ -28,31 +27,18 @@ class DiagnoseTest(unittest.TestCase):
         checks = by_name(D.diagnose(probes=probes))
         fe = next(c for c in checks.values() if "fastembed" in c["name"])
         self.assertFalse(fe["ok"])
-        self.assertIn("pip install fastembed", fe["remedy"])
         model = next(c for c in checks.values() if "modèle" in c["name"])
         self.assertFalse(model["ok"])
 
-    def test_externally_managed_python_gets_user_install_remedy(self):
-        # Python géré par le système (PEP 668) : « pip install » simple est refusé, on installe
-        # dans le site utilisateur, celui que le serveur MCP (python3) voit aussi.
-        probes = dict(ALL_OK, has_fastembed=lambda: False, model_cached=lambda: False,
-                      externally_managed=lambda: True)
-        fe = next(c for c in D.diagnose(probes=probes) if "fastembed" in c["name"])
-        self.assertIn("python3 -m pip install --user --break-system-packages fastembed",
-                      fe["remedy"])
-
-    def test_model_remedy_preloads_the_plugin_model(self):
-        # Le remède doit charger le modèle du plugin, dans son cache, pas le modèle par défaut.
-        probes = dict(ALL_OK, model_cached=lambda: False)
-        model = next(c for c in D.diagnose(probes=probes) if "modèle" in c["name"])
-        self.assertIn("load_fastembed_embed_fn", model["remedy"])
-        self.assertIn("~225 Mo", model["remedy"])
-        self.assertNotIn("TextEmbedding()", model["remedy"])
-
-    def test_plain_python_keeps_simple_remedy(self):
-        probes = dict(ALL_OK, has_fastembed=lambda: False)
-        fe = next(c for c in D.diagnose(probes=probes) if "fastembed" in c["name"])
-        self.assertNotIn("--break-system-packages", fe["remedy"])
+    def test_install_remedies_point_to_installer_script(self):
+        # Un seul geste sur tous les systèmes : le script choisit la commande pip et
+        # télécharge le modèle du plugin.
+        probes = dict(ALL_OK, has_fastembed=lambda: False, model_cached=lambda: False)
+        checks = D.diagnose(probes=probes)
+        for mot in ("fastembed", "modèle"):
+            c = next(c for c in checks if mot in c["name"])
+            self.assertIn("installer-recherche.py", c["remedy"])
+            self.assertNotIn("TextEmbedding()", c["remedy"])
 
     def test_mcp_json_absent_flagged(self):
         probes = dict(ALL_OK, mcp_json_present=lambda: False)

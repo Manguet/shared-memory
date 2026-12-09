@@ -55,7 +55,7 @@ def _path(clone, rel):
         raise ActionError(404, "Chemin de fait invalide : %s" % rel)
     root = os.path.realpath(clone)
     full = os.path.realpath(os.path.join(root, rel))
-    if os.path.commonpath([root, full]) != root or full == root:
+    if not full.startswith(root + os.sep):
         raise ActionError(404, "Chemin hors du vault : %s" % rel)
     if os.path.relpath(full, root).split(os.sep)[0] == ".git":
         raise ActionError(404, "Chemin de fait invalide : %s" % rel)
@@ -90,6 +90,7 @@ def ranger_copies(clone, rel):
 
     Renvoie le nombre de copies déplacées plus le nombre de lignes de suppression retirées.
     """
+    _path(clone, rel)
     base = _base(clone)
     try:
         dossiers = sorted(d for d in os.listdir(base)
@@ -116,10 +117,12 @@ def ranger_copies(clone, rel):
         if len(restes) != len(lignes):
             n += len(lignes) - len(restes)
             if any(l.strip() for l in restes):
-                with open(sup, "w", encoding="utf-8") as f:
+                with open(sup, "w", encoding="utf-8", newline="\n") as f:
                     f.write("\n".join(restes) + "\n")
-            else:
-                os.remove(sup)
+            else:                        # liste vidée : archivée, comme les copies, jamais effacée
+                dest = _libre(os.path.join(base, "traites", stamp, "supprimes.txt"))
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                shutil.move(sup, dest)
     return n
 
 
@@ -199,7 +202,7 @@ def marquer_revu(clone, rel, today=None):
     # surrogateescape : un fait mal encodé garde ses octets d'origine, seule la date change.
     with open(full, encoding="utf-8", errors="surrogateescape") as f:
         text = f.read()
-    with open(full, "w", encoding="utf-8", errors="surrogateescape") as f:
+    with open(full, "w", encoding="utf-8", errors="surrogateescape", newline="\n") as f:
         f.write(stale.set_reviewed(text, date))
     _journal(clone, "REVU", "revu : %s" % rel)
     return {"ok": True, "file": rel, "reviewed": date}

@@ -8,6 +8,10 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+try:
+    from tests._outils import BASH
+except ImportError:                      # découverte lancée depuis tests/
+    from _outils import BASH
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 S = os.path.join(HERE, "..", "scripts")
@@ -79,7 +83,7 @@ class Banc:
         x = self.u[name]
         env = dict(os.environ, HOME=x["home"], CLAUDE_PROJECT_DIR=x["proj"], SM_REGISTRY=x["reg"])
         env.pop("SHARED_MEMORY_SYSTEM_MESSAGE", None)
-        return sh(["bash", os.path.join(S, "hook-memory.sh"), "start"], env=env).stdout
+        return sh([BASH, os.path.join(S, "hook-memory.sh"), "start"], env=env).stdout
 
     def promote(self, name, rels, branch):
         c = self.clone(name)
@@ -240,7 +244,7 @@ class DeuxDepotsMemeVaultTest(unittest.TestCase):
             proj = os.path.join(ws, "api", repo)
             env = dict(os.environ, HOME=home, CLAUDE_PROJECT_DIR=proj, SM_REGISTRY=reg)
             env.pop("SHARED_MEMORY_SYSTEM_MESSAGE", None)
-            out = sh(["bash", os.path.join(S, "hook-memory.sh"), "start"], env=env).stdout
+            out = sh([BASH, os.path.join(S, "hook-memory.sh"), "start"], env=env).stdout
             self.assertIn("branchée automatiquement", out)
             slug = "".join(ch if ch.isalnum() else "-" for ch in proj)
             mems.append(os.path.join(home, ".claude", "projects", slug, "memory"))

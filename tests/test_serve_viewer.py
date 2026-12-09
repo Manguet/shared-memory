@@ -256,6 +256,38 @@ class DeleteTest(ServerTestBase):
         self.assertEqual(cm.exception.code, 404)
 
 
+class GitDirTest(ServerTestBase):
+    """Le dossier .git du vault n'est jamais lu, modifié ni supprimé par la vue."""
+
+    def setUp(self):
+        super().setUp()
+        self.piege = os.path.join(self.vault, ".git", "notes.md")
+        write(self.piege, "---\nname: notes\ndescription: d\nmetadata:\n  type: project\n---\ninterne")
+
+    def _token(self):
+        _, html = self.get("/"); return _token_of(html)
+
+    def test_fact_route_refuses_git_dir(self):
+        for f in (".git/notes.md", "mailing/../.git/notes.md"):
+            with self.assertRaises(urllib.error.HTTPError) as cm:
+                self.get("/fact?f=" + f)
+            self.assertEqual(cm.exception.code, 404, f)
+
+    def test_delete_refuses_git_dir(self):
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            write_req(self.port, "DELETE", "/api/fact?f=.git/notes.md", token=self._token())
+        self.assertEqual(cm.exception.code, 404)
+        self.assertTrue(os.path.isfile(self.piege))
+
+    def test_update_refuses_git_dir(self):
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            write_req(self.port, "PUT", "/api/fact?f=.git/notes.md",
+                      {"name": "notes", "type": "project", "description": "d", "body": "x",
+                       "domain": "mailing"}, token=self._token())
+        self.assertEqual(cm.exception.code, 404)
+        self.assertTrue(os.path.isfile(self.piege))
+
+
 class RenameDomainTest(ServerTestBase):
     def _token(self):
         _, html = self.get("/"); return _token_of(html)
@@ -492,9 +524,6 @@ class HostHeaderTest(ServerTestBase):
             self.assertEqual(r.status, 200)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 # --- Tâche 6 : multi-vaults, fichiers statiques, routes d'état et d'action ---------------
 
@@ -645,7 +674,7 @@ class MultiVaultTest(MultiVaultBase):
             self.assertIn("application/json", ct)
             self.assertNotIn(self.root, body)
         rev = json.loads(self.raw("/api/a-reverifier?v=0")[2])
-        self.assertEqual(set(rev), {"perimes", "code_disparu"})
+        self.assertEqual(set(rev), {"perimes", "code_disparu", "seuil_jours"})
         self.assertEqual([f["name"] for f in rev["perimes"]], ["alpha"])
 
     def test_existing_crud_writes_journal(self):
@@ -893,3 +922,58 @@ class GarderSuppressionHttpTest(MultiVaultBase):
                            {"file": "mailing/alpha.md", "ecraser": True}, token=tok)
         self.assertEqual(s, 200)
         self.assertFalse(os.path.exists(os.path.join(self.v0, "mailing", "alpha.md")))
+
+
+class MineursServeurTest(MultiVaultBase):
+    def test_root_page_opens_with_invalid_v(self):
+        # La page ne dépend pas du vault : un ?v= périmé ne doit pas donner une page 404.
+        s, ct, body = self.raw("/?v=99")
+        self.assertEqual(s, 200)
+        self.assertIn("text/html", ct)
+
+    def test_static_without_assets_dir_is_404(self):
+        h = HTTPServer(("127.0.0.1", 0), sv.make_handler(self.vaults, self.tmpl, None))
+        t = threading.Thread(target=h.serve_forever, daemon=True)
+        t.start()
+        try:
+            port = h.server_address[1]
+            with self.assertRaises(urllib.error.HTTPError) as cm:
+                urllib.request.urlopen("http://127.0.0.1:%d/assets/app.js" % port)
+            self.assertEqual(cm.exception.code, 404)
+        finally:
+            h.shutdown()
+            h.server_close()
+
+    def test_read_error_message_is_not_page_unavailable(self):
+        orig = sv.bv.collect_facts
+
+        def boom(*a, **k):
+            raise PermissionError(13, "Permission denied")
+        sv.bv.collect_facts = boom
+        try:
+            s, ct, body = self.raw("/api/faits?v=0")
+        finally:
+            sv.bv.collect_facts = orig
+        self.assertEqual(s, 500)
+        self.assertIn("application/json", ct)
+        self.assertNotIn("page indisponible", body)
+
+    def test_other_actions_over_http(self):
+        tok = self.data()["token"]
+        copie = os.path.join(os.environ["HOME"], ".shared-memory", "conflits", "vault-un",
+                             "2026-12-01", "mailing", "alpha.md")
+        write(copie, FACT_MD % ("alpha", "ma version"))
+        s, _, body = self.raw("/api/action/garder-equipe?v=0", "POST", {"file": "mailing/alpha.md"},
+                              token=tok)
+        self.assertEqual(s, 200, body)
+        self.assertFalse(os.path.exists(copie))
+        s, _, body = self.raw("/api/action/revu?v=0", "POST", {"file": "mailing/alpha.md"},
+                              token=tok)
+        self.assertEqual(s, 200, body)
+        s, _, body = self.raw("/api/action/corriger-lint?v=0", "POST", {}, token=tok)
+        self.assertEqual(s, 200, body)
+        self.assertIn("corriges", json.loads(body))
+
+
+if __name__ == "__main__":
+    unittest.main()

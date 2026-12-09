@@ -94,7 +94,8 @@ class McpJsonTest(unittest.TestCase):
         with open(path, encoding="utf-8") as f:
             cfg = json.load(f)
         srv = cfg["mcpServers"]["shared-memory"]
-        self.assertEqual(srv["command"], "python3")
+        self.assertEqual(srv["command"], "bash")             # py.sh choisit python3/python/py
+        self.assertTrue(srv["args"][0].endswith("scripts/py.sh"))
         self.assertTrue(any("${CLAUDE_PLUGIN_ROOT}" in a and a.endswith("mcp-server.py")
                             for a in srv["args"]))
 
@@ -137,77 +138,83 @@ class RobustnessTest(unittest.TestCase):
         M.handle_request(req, runner)
         self.assertGreaterEqual(seen["k"], 1)
 
-    def test_run_search_degrades_to_grep_when_embedding_raises(self):
-        import tempfile
+    def test_local_search_never_loads_the_model(self):
+        # Repli local (service absent) : mots-clés seulement, pas 700 Mo par session.
         orig = M.embed.load_fastembed_embed_fn
-        def raising(texts):
-            raise RuntimeError("modèle corrompu")
-        M.embed.load_fastembed_embed_fn = lambda: raising
+        appels = []
+        M.embed.load_fastembed_embed_fn = lambda: appels.append(1)
         try:
             with tempfile.TemporaryDirectory() as d:
-                os.environ["SM_EMBEDDINGS_DIR"] = os.path.join(d, "emb")   # store isolé (pas de fuite inter-tests)
                 vd = os.path.join(d, "vault", "mailing")
                 os.makedirs(vd)
                 with open(os.path.join(vd, "a.md"), "w", encoding="utf-8") as f:
                     f.write("---\nname: relance-j3\ndescription: relance paniers 72h\n"
                             "metadata:\n  type: project\n---\ncorps relance")
-                ctx = {"slug": "-t", "vault": os.path.join(d, "vault")}
-                out = M.run_search(ctx, "relance", 8)
+                out = M.run_search({"slug": "-t", "vault": os.path.join(d, "vault")},
+                                   "relance", 8)
         finally:
             M.embed.load_fastembed_embed_fn = orig
-            os.environ.pop("SM_EMBEDDINGS_DIR", None)
+        self.assertEqual(appels, [])
         self.assertTrue(out["vector_inactive"])
         self.assertTrue(any(r["file"].endswith("a.md") for r in out["results"]))
 
 
-class ModeleChargeUneFoisTest(unittest.TestCase):
-    """Le modèle (1,8 s à charger) est chargé une seule fois par serveur, pas à chaque recherche."""
+class FauxService:
+    def __init__(self, reponses, pret_apres=0):
+        self.reponses = list(reponses)
+        self.pret_apres = pret_apres
+        self.pings = 0
+        self.questions = []
 
+    def assurer_service(self, version, lancer=None):
+        return self.pret_apres == 0
+
+    def ping(self, timeout=0.5):
+        self.pings += 1
+        return self.pings > self.pret_apres
+
+    def interroger(self, projet, query, k=3, timeout=1.0):
+        self.questions.append((projet, query, k))
+        return self.reponses.pop(0) if self.reponses else None
+
+
+class RechercheViaServiceTest(unittest.TestCase):
     def setUp(self):
         self._t = tempfile.TemporaryDirectory()
-        self._old = os.environ.get("HOME")
-        os.environ["HOME"] = self._t.name
-        vault = os.path.join(self._t.name, "vault", "mailing")
-        os.makedirs(vault)
-        with open(os.path.join(vault, "a.md"), "w", encoding="utf-8") as f:
+        vd = os.path.join(self._t.name, "vault", "mailing")
+        os.makedirs(vd)
+        with open(os.path.join(vd, "a.md"), "w", encoding="utf-8") as f:
             f.write("---\nname: relance-j3\ndescription: relance paniers 72h\n"
                     "metadata:\n  type: project\n---\ncorps relance")
-        self.ctx = {"slug": "-tmp-proj-mcp", "vault": os.path.join(self._t.name, "vault")}
-        self.chargements = 0
-        self._orig = M.embed.load_fastembed_embed_fn
-
-        def charger():
-            self.chargements += 1
-            return lambda textes: [[1.0, float(len(t))] for t in textes]
-        M.embed.load_fastembed_embed_fn = charger
-        M._MODELE.clear()
+        self.ctx = {"slug": "-t", "vault": os.path.join(self._t.name, "vault"),
+                    "projet": "/p/projet"}
 
     def tearDown(self):
-        M.embed.load_fastembed_embed_fn = self._orig
-        M._MODELE.clear()
-        if self._old is None:
-            os.environ.pop("HOME", None)
-        else:
-            os.environ["HOME"] = self._old
         self._t.cleanup()
 
-    def test_two_searches_load_model_once(self):
-        M.run_search(self.ctx, "relance", 5)
-        M.run_search(self.ctx, "paniers", 5)
-        self.assertEqual(self.chargements, 1)
+    def test_uses_the_shared_service(self):
+        svc = FauxService([{"results": [{"file": "x.md", "name": "x", "score": 0.7}],
+                            "vector_inactive": False, "vault": "/v"}])
+        out = M.recherche(self.ctx, "relance", 5, service=svc)
+        self.assertEqual(out["results"][0]["file"], "x.md")
+        self.assertEqual(svc.questions, [("/p/projet", "relance", 5)])
 
-    def test_canal_serves_searches_of_the_session(self):
-        canal = M._load("sm_canal", "sm_canal.py")
-        stop = M.demarrer_canal(self.ctx)
-        try:
-            rep = canal.interroger("-tmp-proj-mcp", "relance", k=3)
-        finally:
-            stop()
-        self.assertEqual(rep["vault"], self.ctx["vault"])
-        self.assertTrue(any(r["file"].endswith("a.md") for r in rep["results"]))
+    def test_waits_for_a_starting_service(self):
+        svc = FauxService([{"results": [], "vector_inactive": False}], pret_apres=2)
+        out = M.recherche(self.ctx, "relance", 5, service=svc, attente=5, pas=0.01)
+        self.assertFalse(out["vector_inactive"])
+        self.assertEqual(len(svc.questions), 1)
 
-    def test_no_canal_without_vault(self):
-        self.assertIsNone(M.demarrer_canal({"error": "vault introuvable"}))
+    def test_falls_back_to_keywords_when_service_is_down(self):
+        svc = FauxService([], pret_apres=10 ** 9)
+        out = M.recherche(self.ctx, "relance", 5, service=svc, attente=0.05, pas=0.01)
+        self.assertTrue(out["vector_inactive"])
+        self.assertTrue(any(r["file"].endswith("a.md") for r in out["results"]))
+
+    def test_error_context_is_reported(self):
+        out = M.recherche({"error": "vault introuvable"}, "x", 5, service=FauxService([]))
+        self.assertEqual(out["results"], [])
+        self.assertIn("error", out)
 
 
 if __name__ == "__main__":

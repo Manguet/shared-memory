@@ -127,6 +127,23 @@ class TestMisesDeCote(Base):
         self.assertEqual(res, [{"file": "outillage/été 2026.md", "copie": None,
                                 "date": "2026-02-01_100000", "autres": 0, "supprime": True}])
 
+    def test_crlf_copy_equal_to_team_is_hidden(self):
+        self.bench()
+        self.conflit("2026-02-01_100000", "dom/base.md", fact("base").replace("\n", "\r\n"))
+        self.assertEqual(self.v.mises_de_cote(self.clone), [])
+
+    @unittest.skipIf(os.name == "nt" or (hasattr(os, "geteuid") and os.geteuid() == 0),
+                     "droits de lecture non appliqués")
+    def test_unreadable_copy_is_still_listed(self):
+        self.bench()
+        p = self.conflit("2026-02-01_100000", "dom/base.md", "ma version")
+        os.chmod(p, 0)                                # illisible : à montrer, pas à cacher
+        try:
+            self.assertEqual([m["file"] for m in self.v.mises_de_cote(self.clone)],
+                             ["dom/base.md"])
+        finally:
+            os.chmod(p, 0o644)
+
     def test_traites_folder_ignored(self):
         self.bench()
         self.conflit("traites/2026-02-01_100000", "dom/base.md", "traitee")
@@ -134,6 +151,19 @@ class TestMisesDeCote(Base):
 
 
 class TestPropositions(Base):
+    def test_propositions_sorted_by_real_date(self):
+        self.bench()
+        for nom, date in (("a", "2026-02-01T10:00:00+05:00"), ("b", "2026-02-01T08:00:00+00:00")):
+            self.git(self.clone, "checkout", "-q", "-b", "promote/" + nom, "main")
+            self.write(self.clone, "dom/%s.md" % nom, fact(nom))
+            self.commit(self.clone, nom, date)
+            self.git(self.clone, "push", "-q", "origin", "promote/" + nom)
+            self.git(self.clone, "checkout", "-q", "main")
+        self.git(self.clone, "fetch", "-q")
+        # a : 05:00 UTC, b : 08:00 UTC. Trier les chaînes mettrait a (« 10:00 ») devant.
+        self.assertEqual([p["branche"] for p in self.v.propositions(self.clone)],
+                         ["promote/b", "promote/a"])
+
     def test_propositions_pending_only(self):
         self.bench()
         for nom in ("a", "b"):
@@ -221,7 +251,8 @@ class TestFraicheur(Base):
         self.write(self.clone, "dom/vieux.md", fact("v", reviewed=vieux))
         self.write(self.clone, "dom/perso.md", fact("p", type_="user", reviewed=vieux))
         self.write(self.clone, "dom/loc.md", fact("l", local=True, reviewed=vieux))
-        self.assertEqual(self.v.fraicheur(self.clone), {"total": 2, "a_jour": 1})
+        self.assertEqual(self.v.fraicheur(self.clone),
+                         {"total": 2, "a_jour": 1, "seuil_jours": self.v.stale.STALE_DAYS})
 
 
 class TestSansRemote(Base):
@@ -235,7 +266,7 @@ class TestSansRemote(Base):
         self.assertEqual(v.mises_de_cote(c), [])
         self.assertEqual(v.propositions(c), [])
         self.assertEqual(v.activite(c), [])
-        self.assertEqual(v.fraicheur(c), {"total": 0, "a_jour": 0})
+        self.assertEqual(v.fraicheur(c), {"total": 0, "a_jour": 0, "seuil_jours": 90})
 
     def test_local_commit_without_origin(self):
         os.makedirs(self.clone)
@@ -258,11 +289,33 @@ class TestSansRemote(Base):
     def test_missing_clone_dir(self):
         gone = os.path.join(self.home, "absent")
         self.assertEqual(self.v.brouillons(gone), [])
-        self.assertEqual(self.v.fraicheur(gone), {"total": 0, "a_jour": 0})
+        self.assertEqual(self.v.fraicheur(gone), {"total": 0, "a_jour": 0, "seuil_jours": 90})
         self.assertEqual(self.v.activite(gone), [])
 
 
 class TestResume(Base):
+    def test_resume_never_raises(self):
+        self.bench()
+        orig = self.v.brouillons
+        self.v.brouillons = lambda clone: 1 / 0
+        try:
+            r = self.v.resume(self.clone, [])
+        finally:
+            self.v.brouillons = orig
+        self.assertEqual(r["etat"]["niveau"], "probleme")
+        self.assertIn("a_faire", r)
+
+    def test_qualite_reports_lint_crash_instead_of_nothing(self):
+        self.bench()
+        orig = self.v.lint.lint_vault
+        self.v.lint.lint_vault = lambda clone: 1 / 0
+        try:
+            self.assertIsNone(self.v.qualite(self.clone))
+            r = self.v.resume(self.clone, [])
+        finally:
+            self.v.lint.lint_vault = orig
+        self.assertEqual(r["etat"]["niveau"], "probleme")
+
     def depot(self, lie=True):
         """Dépôt de code factice, avec (ou sans) le lien mémoire vers le clone."""
         d = os.path.join(self.home, "code")
@@ -281,7 +334,7 @@ class TestResume(Base):
         self.assertEqual(r["a_faire"], [])
         self.assertEqual(r["chiffres"], {"faits": 1, "domaines": 1, "brouillons": 0})
         self.assertEqual(r["par_domaine"], {"dom": 1})
-        self.assertEqual(r["fraicheur"], {"total": 1, "a_jour": 1})
+        self.assertEqual(r["fraicheur"], {"total": 1, "a_jour": 1, "seuil_jours": 90})
         self.assertIsNone(r["synchro"])
 
     def test_resume_a_faire_counts_lines(self):

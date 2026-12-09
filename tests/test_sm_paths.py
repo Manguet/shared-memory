@@ -3,6 +3,10 @@ import json
 import os
 import tempfile
 import unittest
+try:
+    from tests._outils import BASH
+except ImportError:                      # découverte lancée depuis tests/
+    from _outils import BASH
 
 HERE = os.path.dirname(__file__)
 SPEC = importlib.util.spec_from_file_location(
@@ -18,7 +22,7 @@ class SlugTest(unittest.TestCase):
                          "-home-u-sm-bac-a-sable--test--slug")
         import subprocess
         lib = os.path.join(os.path.dirname(__file__), "..", "scripts", "lib.sh")
-        out = subprocess.run(["bash", "-c", 'source "$1"; sm_slug "$2"', "_", lib,
+        out = subprocess.run([BASH, "-c", 'source "$1"; sm_slug "$2"', "_", lib,
                               "/home/u/sm-bac-a-sable/.test__slug"], capture_output=True, text=True).stdout
         self.assertEqual(out, "-home-u-sm-bac-a-sable--test--slug")
 

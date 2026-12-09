@@ -526,6 +526,9 @@
   function surSaisie(conteneur, e) {
     const champ = e.target;
     if (!champ || !champ.dataset) return;
+    // Saisie modifiée : l'alerte de doublon ne vaut plus, la prochaine création revérifie.
+    const doublons = zone(conteneur, 'similaires');
+    if (doublons && doublons.firstChild && e.type === 'input') SM.remplir(doublons, SM.html``);
     if (champ.dataset.slug === 'nom' && e.type === 'input') {
       const v = slugifier(champ.value);
       if (v !== champ.value && !/-$/.test(champ.value)) champ.value = v;

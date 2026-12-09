@@ -28,7 +28,7 @@ def generate(dest, source=None, domains=30, fmin=120, fmax=500, seed=0):
         for i in range(nfacts):
             name = "synth-d%02d-f%04d" % (d, i)
             desc = "fait synthétique %d du domaine %d, variante %d" % (i, d, i % 7)
-            with open(os.path.join(ddir, name + ".md"), "w", encoding="utf-8") as f:
+            with open(os.path.join(ddir, name + ".md"), "w", encoding="utf-8", newline="\n") as f:
                 f.write(FACT_TMPL % {"name": name, "desc": desc, "i": i, "d": d})
         counts[dom] = nfacts
     return counts

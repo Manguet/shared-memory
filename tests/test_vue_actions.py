@@ -188,6 +188,18 @@ class TestActions(Base):
         self.assertIn(b"reviewed: 2026-03-04", out)
         self.assertIn("été".encode("latin-1"), out)
 
+    def test_ranger_copies_validates_path(self):
+        with self.assertRaises(self.a.ActionError):
+            self.a.ranger_copies(self.clone, "../../etc/x.md")
+
+    def test_emptied_deletion_list_is_archived(self):
+        self.supprime("2026-12-01_100000", "dom/base.md")
+        self.a.garder_equipe(self.clone, "dom/base.md")
+        self.assertFalse(os.path.exists(self.conflits("2026-12-01_100000", "supprimes.txt")))
+        traces = [os.path.join(r, f) for r, _d, fs in os.walk(self.conflits("traites"))
+                  for f in fs if f == "supprimes.txt"]
+        self.assertEqual(len(traces), 1)
+
     def test_lint_fix_counts(self):
         self.write(self.clone, "dom/plat.md", FLAT)
         r = self.a.corriger_lint(self.clone)

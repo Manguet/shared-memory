@@ -46,7 +46,7 @@ def strip_pointers(clone):
     path = os.path.join(clone, "MEMORY.md")
     if not os.path.isfile(path):
         return 0
-    r = subprocess.run(["git", "-C", clone, "show", "HEAD:MEMORY.md"], capture_output=True, text=True)
+    r = subprocess.run(["git", "-C", clone, "show", "HEAD:MEMORY.md"], capture_output=True, text=True, encoding="utf-8")
     if r.returncode != 0:
         return 0                                   # pas de référence committée : on ne devine pas
     head = r.stdout.splitlines(keepends=True)
@@ -60,7 +60,7 @@ def strip_pointers(clone):
                 continue
             out.append(line)
     if removed:
-        with open(path, "w", encoding="utf-8") as f:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write("".join(out))
     return removed
 
@@ -79,7 +79,7 @@ def clean_frontmatter(path):
             if not (KEY_RE.match(l) and KEY_RE.match(l).group(1) in SESSION_KEYS)]
     if len(kept) == end - 1:
         return False
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write("".join([lines[0]] + kept + lines[end:]))
     return True
 

@@ -5,6 +5,10 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+try:
+    from tests._outils import BASH
+except ImportError:                      # découverte lancée depuis tests/
+    from _outils import BASH
 
 HERE = os.path.dirname(__file__)
 LIB = os.path.join(HERE, "..", "scripts", "lib.sh")
@@ -21,7 +25,7 @@ def status(clone):
 
 
 def ensure_ignore(clone):
-    subprocess.run(["bash", "-c", 'source "$1"; sm_ensure_personal_ignore "$2"', "_", LIB, clone],
+    subprocess.run([BASH, "-c", 'source "$1"; sm_ensure_personal_ignore "$2"', "_", LIB, clone],
                    capture_output=True, check=True)
 
 
@@ -69,7 +73,7 @@ def _git(cwd, *args):
 
 
 def _slug_of(path):
-    return subprocess.run(["bash", "-c", 'source "$1"; sm_slug "$2"', "_", LIB, path],
+    return subprocess.run([BASH, "-c", 'source "$1"; sm_slug "$2"', "_", LIB, path],
                           capture_output=True, text=True).stdout.strip()
 
 
@@ -113,7 +117,7 @@ class SetupVaultTest(unittest.TestCase):
     def _run(self):
         env = dict(os.environ, HOME=self.home, SM_REGISTRY=self.reg)
         env.pop("SHARED_MEMORY_HOME", None)
-        return subprocess.run(["bash", SETUP, self.remote, self.clone, self.project_dir],
+        return subprocess.run([BASH, SETUP, self.remote, self.clone, self.project_dir],
                               capture_output=True, text=True, env=env)
 
     def _registry_entry(self):
@@ -164,12 +168,16 @@ class SetupVaultTest(unittest.TestCase):
 
 
 class CiWorkflowTest(unittest.TestCase):
-    def test_workflow_runs_unittest_on_push_and_pr(self):
+    def test_workflow_runs_tests_on_push_and_pr(self):
         p = os.path.join(HERE, "..", ".github", "workflows", "tests.yml")
         txt = Path(p).read_text(encoding="utf-8")
-        self.assertIn("unittest discover", txt)
+        self.assertIn("pytest -n auto", txt)                    # suite en parallèle
+        for systeme in ("ubuntu-latest", "macos-latest", "windows-latest"):
+            self.assertIn(systeme, txt)
         self.assertIn("pull_request", txt)
         self.assertIn("push", txt)
+        self.assertIn("cancel-in-progress: true", txt)
+        self.assertIn("\n  unittest:", txt)                     # check exigé par la protection de main
 
 
 if __name__ == "__main__":

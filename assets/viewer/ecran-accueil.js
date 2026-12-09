@@ -77,10 +77,11 @@
     const total = (f && f.total) || 0;
     const aJour = (f && f.a_jour) || 0;
     const part = total ? Math.round(aJour * 100 / total) : 0;
-    const classe = !total ? 'vide' : part >= 80 ? '' : part >= 50 ? 'warn' : 'bad';
+    const seuil = (f && f.seuil_jours) || 90;
+    const classe = !total ? 'sans-fait' : part >= 80 ? '' : part >= 50 ? 'warn' : 'bad';
     const texte = total
       ? aJour + ' ' + (aJour === 1 ? 'fait' : 'faits') + ' sur ' + total + ' ' + (aJour === 1 ? 'revu' : 'revus') +
-        ' il y a moins de 90 jours'
+        ' il y a moins de ' + seuil + ' jours'
       : "Aucun fait d'équipe pour l'instant";
     return html`<div class="carte fraicheur">
       <div class="anneau ${classe}" style="--part:${part}%" role="img" aria-label="${part} % à jour"><div>${total ? part + ' %' : '0'}</div></div>
@@ -129,6 +130,7 @@
     const c = r.chiffres || {};
     const brouillons = c.brouillons || 0;
     SM.remplir(conteneur, html`
+      <h1 class="visuellement-cache">Vue d'ensemble</h1>
       <div class="chiffres">
         ${carteEtat(r.etat)}
         ${chiffre("Faits d'équipe", c.faits || 0, 'violet', 'faits')}

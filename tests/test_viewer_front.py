@@ -9,6 +9,10 @@ import tempfile
 import time
 import unittest
 import urllib.request
+try:
+    from tests._outils import BASH
+except ImportError:                      # découverte lancée depuis tests/
+    from _outils import BASH
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 VIEWER = os.path.join(ROOT, "assets", "viewer")
@@ -439,6 +443,39 @@ class ViewerFrontTest(unittest.TestCase):
         self.assertNotIn("Proposition de Alice", limite)
         self.assertEqual(limite.count('class="jour"'), 1)
 
+    def test_each_screen_has_an_h1(self):
+        # Lecteurs d'écran : chaque écran s'annonce par un titre de niveau 1.
+        for nom in ECRANS:
+            src = _lire(os.path.join(VIEWER, "ecran-%s.js" % nom))
+            self.assertRegex(src, r"<h1[ >]", "ecran-%s.js sans h1" % nom)
+
+    def test_nav_counters_have_spoken_labels(self):
+        # « Faits4 » lu d'une traite : le bouton porte un libellé « Faits, 4 ».
+        app = _lire(os.path.join(VIEWER, "app.js"))
+        self.assertRegex(app, r'aria-label="\$\{[^}]*\}"')
+        css = _lire(os.path.join(VIEWER, "style.css"))
+        self.assertIn(".visuellement-cache", css)
+
+    def test_freshness_threshold_comes_from_server(self):
+        # Le seuil vit dans stale.STALE_DAYS : le front ne l'écrit pas en dur.
+        for nom in ("ecran-accueil.js", "ecran-reverifier.js", "ecran-commandes.js"):
+            self.assertNotIn("90 jours", _lire(os.path.join(VIEWER, nom)), nom)
+
+    def test_ring_does_not_reuse_empty_card_class(self):
+        self.assertNotIn(".anneau.vide", _lire(os.path.join(VIEWER, "style.css")))
+        self.assertNotIn("'vide'", _lire(os.path.join(VIEWER, "ecran-accueil.js")))
+
+    def test_screens_table_has_no_prototype(self):
+        # #constructor dans l'adresse ne doit pas désigner un « écran » hérité d'Object.
+        if NODE is None:
+            self.skipTest("node absent")
+        code = ("const fs=require('fs'),vm=require('vm');const ctx={window:{},console};"
+                "vm.createContext(ctx);vm.runInContext(fs.readFileSync(process.argv[1],'utf8'),ctx);"
+                "process.stdout.write(String(Object.getPrototypeOf(ctx.window.SM.ecrans)))")
+        r = subprocess.run([NODE, "-e", code, os.path.join(VIEWER, "app.js")],
+                           capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.stdout, "null", r.stderr)
+
     def test_only_app_js_assigns_innerhtml(self):
         js = _fichiers(".js")
         self.assertTrue(js, "aucun fichier js")
@@ -655,7 +692,7 @@ class ViewShLancementTest(unittest.TestCase):
                 env.pop(k, None)
             pid = None
             try:
-                r = subprocess.run(["bash", os.path.join(ROOT, "scripts", "view.sh")], env=env,
+                r = subprocess.run([BASH, os.path.join(ROOT, "scripts", "view.sh")], env=env,
                                    capture_output=True, text=True, timeout=60)
                 self.assertEqual(r.returncode, 0, r.stderr)
                 m = re.search(r"LIEN À COMMUNIQUER[^:]*: (http://127\.0\.0\.1:(\d+)/)", r.stdout)
@@ -682,6 +719,12 @@ class ViewShLancementTest(unittest.TestCase):
                 self.assertIn("au lancement de la vue", sync[0]["message"])
                 self.assertIs(sync[0].get("ok"), True)
             finally:
+                if pid is None:          # échec avant la lecture : le serveur tourne peut-être
+                    try:
+                        with open(os.path.join(etat, "shared-memory-serve-%s.port" % slug)) as f:
+                            pid = int(f.read().split(":")[0])
+                    except (OSError, ValueError):
+                        pid = None
                 if pid:
                     try:
                         os.kill(pid, 15)

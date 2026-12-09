@@ -26,7 +26,7 @@ notice=""
 
 # Journal des événements (~/.shared-memory/journal, lu par la vue locale). Best-effort : jamais
 # bloquant, jamais bavard. Usage : journal_add <clone> <TYPE> <message> [--ok|--ko]
-journal_add() { timeout 5 python3 "$HERE/journal.py" ajouter "$@" >/dev/null 2>&1; return 0; }
+journal_add() { sm_timeout 5 python3 "$HERE/journal.py" ajouter "$@" >/dev/null 2>&1; return 0; }
 # Nom affichable d'un dossier dans le journal : « ~ » pour $HOME, sinon son seul nom, jamais un
 # chemin absolu (le journal est lu par la vue).
 nom_dossier() { if [ "$1" = "$HOME" ]; then printf '~'; else basename -- "$1"; fi; }
@@ -63,14 +63,14 @@ if [ "$MODE" = "start" ]; then
   elif [ -z "$clone" ]; then
     # Aucun vault déclaré ni branché : première fois dans ce projet ? On propose un découpage, une
     # seule fois par racine (« plus tard » est noté sur le poste). L'analyse se fait dans /memory-plan.
-    check="$(timeout 5 python3 "$HERE/sm_paths.py" start-check "$PROJECT_DIR" 2>/dev/null)"
+    check="$(sm_timeout 5 python3 "$HERE/sm_paths.py" start-check "$PROJECT_DIR" 2>/dev/null)"
     champ() { printf '%s' "$check" | python3 -c 'import json,sys; print(json.load(sys.stdin).get(sys.argv[1], ""))' "$1" 2>/dev/null; }
     case "$check" in
       *'"action": "invalide"'*)
         fichier="$(champ fichier)"
         if [ -n "$fichier" ]; then
           printf '%s\n' "${TAG} Au début de ta toute première réponse de cette session, affiche tel quel à l'utilisateur (accents graves compris) :"
-          printf '%s\n' "${TAG} Le fichier de découpage de ce projet (${fichier/#$HOME/\~}) est illisible ou incomplet. Lance /memory-doctor."
+          printf '%s\n' "${TAG} Le fichier de découpage de ce projet ($(sm_tilde "$fichier")) est illisible ou incomplet. Lance /memory-doctor."
           exit 0
         fi ;;
       *'"action": "proposer"'*)
@@ -79,9 +79,9 @@ if [ "$MODE" = "start" ]; then
           printf '%s\n' "${TAG} Au début de ta toute première réponse de cette session, affiche tel quel à l'utilisateur (accents graves compris) :"
           case "$check" in
             *'"brouillon": true'*)
-              printf '%s\n' "${TAG} Découpage en attente des URL des vaults pour ce projet (${racine/#$HOME/\~}). Lance /memory-plan pour le reprendre, ou réponds « plus tard »." ;;
+              printf '%s\n' "${TAG} Découpage en attente des URL des vaults pour ce projet ($(sm_tilde "$racine")). Lance /memory-plan pour le reprendre, ou réponds « plus tard »." ;;
             *)
-              printf '%s\n' "${TAG} Pas encore de mémoire d'équipe pour ce projet (${racine/#$HOME/\~}). Lance /memory-plan pour une proposition de découpage, ou réponds « plus tard »." ;;
+              printf '%s\n' "${TAG} Pas encore de mémoire d'équipe pour ce projet ($(sm_tilde "$racine")). Lance /memory-plan pour une proposition de découpage, ou réponds « plus tard »." ;;
           esac
           printf '%s\n' "<!-- Si l'utilisateur répond « plus tard », lance : python3 $(printf '%q' "$HERE/sm_paths.py") reporter $(printf '%q' "$racine") (la question ne sera plus posée pour ce projet). -->"
           exit 0
@@ -120,10 +120,10 @@ sync_ok=1
 head_before="$(git -C "$clone" rev-parse -q --verify HEAD 2>/dev/null)"
 # Claude Code ajoute une ligne par fait dans MEMORY.md en mémorisant. On les retire (le fait garde
 # son contenu et sa description) : la carte reste bornée et ne bloque pas la synchro.
-timeout 5 python3 "$HERE/memory-hygiene.py" strip-pointers "$clone" >/dev/null 2>&1
+sm_timeout 5 python3 "$HERE/memory-hygiene.py" strip-pointers "$clone" >/dev/null 2>&1
 if git -C "$clone" remote get-url origin >/dev/null 2>&1; then     # ne synchronise / compte l'amont QUE si un remote existe
   has_remote=1
-  if GIT_TERMINAL_PROMPT=0 timeout 5 git -C "$clone" fetch --prune -q origin >/dev/null 2>&1; then
+  if GIT_TERMINAL_PROMPT=0 sm_timeout 5 git -C "$clone" fetch --prune -q origin >/dev/null 2>&1; then
     # Les faits promus puis fusionnés sont encore en brouillon ici. On retire les copies identiques
     # au canonique, sinon l'avance rapide échoue. `blocked` = faits modifiés depuis leur promotion.
     blocked="$(sm_clear_promoted_copies "$clone" 2>/dev/null)"
@@ -135,7 +135,7 @@ if git -C "$clone" remote get-url origin >/dev/null 2>&1; then     # ne synchron
       blocked="$(comm -23 <(printf '%s\n' "$blocked" | sort) <(printf '%s\n' "$aside" | cut -f1 | sort) | grep .)"
     fi
     if git -C "$clone" rev-parse -q --verify '@{u}' >/dev/null 2>&1; then
-      timeout 5 git -C "$clone" merge -q --ff-only '@{u}' >/dev/null 2>&1 || { pull_failed=1; sync_msg="Synchro impossible : l'avance rapide vers la version de l'équipe a échoué"; }
+      sm_timeout 5 git -C "$clone" merge -q --ff-only '@{u}' >/dev/null 2>&1 || { pull_failed=1; sync_msg="Synchro impossible : l'avance rapide vers la version de l'équipe a échoué"; }
     fi
   else
     pull_failed=1
@@ -157,10 +157,10 @@ fi
 
 # Index et domaines de la carte régénérés : ceux reçus ignorent les brouillons locaux, et le
 # nettoyage a retiré les lignes de domaine locales (reshard les remet, sans toucher au reste).
-timeout 5 python3 "$HERE/reshard.py" "$clone" >/dev/null 2>&1
+sm_timeout 5 python3 "$HERE/reshard.py" "$clone" >/dev/null 2>&1
 unpromoted="$(sm_count_unpromoted "$clone")"     # APRÈS la synchro : les faits promus et fusionnés ne comptent plus
-summary="$(timeout 5 python3 "$HERE/digest.py" --summary "$clone" 2>/dev/null)"
-digest="$(timeout 5 python3 "$HERE/digest.py" "$clone" 2>/dev/null)"
+summary="$(sm_timeout 5 python3 "$HERE/digest.py" --summary "$clone" 2>/dev/null)"
+digest="$(sm_timeout 5 python3 "$HERE/digest.py" "$clone" 2>/dev/null)"
 issues="$(sm_health_issues "$clone" "$PROJECT_DIR" "$pull_failed" "$MEM_DIR" 2>/dev/null)"
 
 # Rappel compact (ce que l'utilisateur verra).
@@ -181,7 +181,7 @@ fi
 if [ -n "$aside" ]; then
   nb_aside="$(printf '%s\n' "$aside" | grep -c .)"
   liste_aside="$(printf '%s\n' "$aside" | cut -f1 | paste -sd ',' - | sed 's/,/, /g')"
-  recall+=$'\n'"${TAG} Attention, ta version de ${nb_aside} fait(s) différait de celle de l'équipe (${liste_aside}). Elle est mise de côté dans ${aside_dir/#$HOME/\~}, ta mémoire suit maintenant la version de l'équipe. Pour comparer et garder la bonne, demande « compare mes versions mises de côté »."
+  recall+=$'\n'"${TAG} Attention, ta version de ${nb_aside} fait(s) différait de celle de l'équipe (${liste_aside}). Elle est mise de côté dans $(sm_tilde "$aside_dir"), ta mémoire suit maintenant la version de l'équipe. Pour comparer et garder la bonne, demande « compare mes versions mises de côté »."
 fi
 if [ -n "$blocked" ]; then
   nb_blocked="$(printf '%s\n' "$blocked" | grep -c .)"
@@ -196,7 +196,7 @@ if [ -n "$issues" ]; then
 fi
 # Recherche sémantique de search_memory : sans fastembed, l'outil retombe sur le grep et Claude lit
 # plus d'index pour trouver un fait. find_spec ne charge pas le module (rapide).
-if ! timeout 5 python3 -c 'import importlib.util, sys; sys.exit(0 if importlib.util.find_spec("fastembed") else 1)' >/dev/null 2>&1; then
+if ! sm_timeout 5 python3 -c 'import importlib.util, sys; sys.exit(0 if importlib.util.find_spec("fastembed") else 1)' >/dev/null 2>&1; then
   recall+=$'\n'"${TAG} Recherche sémantique inactive (fastembed absent) : la recherche dans la mémoire retombe sur le grep et coûte plus de tokens. Lance /memory-doctor pour l'installer."
 fi
 
@@ -223,7 +223,7 @@ if [ -n "$aside" ]; then
     fi
   done <<<"$aside"
 fi
-timeout 5 python3 "$HERE/journal.py" raccourcir "$clone" >/dev/null 2>&1     # seul le démarrage raccourcit
+sm_timeout 5 python3 "$HERE/journal.py" raccourcir "$clone" >/dev/null 2>&1     # seul le démarrage raccourcit
 
 rules="<!-- Règles de lecture et d'écriture de la mémoire (vault d'équipe) -->
 - Pour trouver un fait, appelle l'outil search_memory avant d'ouvrir l'index ou les faits, puis lis seulement les faits qu'il pointe. N'ouvre l'index que s'il ne renvoie rien de pertinent.

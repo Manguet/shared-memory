@@ -218,7 +218,7 @@ table.journal .tag[title] { cursor: help; }
 }
 .anneau.warn { --couleur: var(--attention); }
 .anneau.bad { --couleur: var(--probleme); }
-.anneau.vide { --couleur: var(--trait); box-shadow: none; }
+.anneau.sans-fait { --couleur: var(--trait); box-shadow: none; }
 .anneau div {
   width: 68px; height: 68px; border-radius: 50%; background: var(--panneau);
   display: grid; place-items: center; font-weight: 600; font-variant-numeric: tabular-nums;
@@ -387,4 +387,10 @@ select.champ { cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
   .notification { transition: none; }
+}
+
+/* Lu par les lecteurs d'écran, invisible à l'écran. */
+.visuellement-cache {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }

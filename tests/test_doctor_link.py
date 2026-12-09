@@ -4,6 +4,10 @@ import os
 import subprocess
 import tempfile
 import unittest
+try:
+    from tests._outils import BASH
+except ImportError:                      # découverte lancée depuis tests/
+    from _outils import BASH
 
 HERE = os.path.dirname(__file__)
 SCRIPT = os.path.join(HERE, "..", "scripts", "doctor-link.sh")
@@ -38,7 +42,7 @@ class DoctorLinkTest(unittest.TestCase):
     def run_doctor(self):
         env = dict(os.environ, HOME=self.home, SM_REGISTRY=self.reg)
         env.pop("CLAUDE_PROJECT_DIR", None)
-        r = subprocess.run(["bash", SCRIPT, self.proj], capture_output=True, text=True, env=env)
+        r = subprocess.run([BASH, SCRIPT, self.proj], capture_output=True, text=True, env=env)
         self.assertEqual(r.returncode, 0)
         return r.stdout
 

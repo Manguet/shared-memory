@@ -12,6 +12,10 @@ import tempfile
 import time
 import unittest
 import urllib.request
+try:
+    from tests._outils import BASH
+except ImportError:                      # découverte lancée depuis tests/
+    from _outils import BASH
 
 ROOT = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 VIEW_SH = os.path.join(ROOT, "scripts", "view.sh")
@@ -118,7 +122,7 @@ class ViewShBase(unittest.TestCase):
 
     def lancer(self):
         debut = time.monotonic()
-        r = subprocess.run(["bash", VIEW_SH], env=self.env(), capture_output=True, text=True,
+        r = subprocess.run([BASH, VIEW_SH], env=self.env(), capture_output=True, text=True,
                            timeout=60)
         self.duree = time.monotonic() - debut
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -233,6 +237,17 @@ class VersionServeurTest(ViewShBase):
         self.lancer()
         p.wait(timeout=10)
 
+    def test_ancien_serveur_reconnu_meme_avec_colonnes_etroites(self):
+        # ps tronque la ligne de commande à COLUMNS : avec un chemin de Python long, le nom
+        # serve-viewer.py disparaissait et l'ancien serveur n'était plus arrêté.
+        self.vault_avec_remote()
+        p, port = self._serveur_ancien()
+        _ecrire(self.etat_path(), "%d:%s:0.0.1\n" % (p.pid, port))
+        env = dict(self.env(), COLUMNS="20")
+        r = subprocess.run([BASH, VIEW_SH], env=env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        p.wait(timeout=10)
+
     def test_meme_version_reutilise(self):
         self.vault_avec_remote()
         p, port = self._serveur_ancien()
@@ -251,6 +266,30 @@ class VersionServeurTest(ViewShBase):
         self.assertIsNone(p.poll(), "un processus étranger a été arrêté")
         self.assertNotEqual(self._pid_etat(), p.pid)
 
+
+    def test_pid_etranger_meme_version_pas_reutilise(self):
+        """Même version, mais le PID n'est plus un serveur de la vue (PID réattribué) : on ne
+        renvoie pas un lien mort, on relance un serveur."""
+        self.vault_avec_remote()
+        p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+        self.pids.append(p.pid)
+        _ecrire(self.etat_path(), "%d:1:%s\n" % (p.pid, _version_plugin()))
+        lien = self.lancer()
+        self.assertNotIn(":1/", lien)
+        self.assertIsNone(p.poll())
+        self.assertNotEqual(self._pid_etat(), p.pid)
+
+    def test_erreur_du_serveur_affichee(self):
+        """Le serveur meurt au démarrage : sa propre erreur est montrée, pas seulement un
+        message générique."""
+        self.vault_avec_remote()
+        autre = os.path.join(self.tmp, "non-branche")
+        os.makedirs(autre)
+        env = dict(self.env(), CLAUDE_PROJECT_DIR=autre)
+        r = subprocess.run([BASH, VIEW_SH, self.clone], env=env, capture_output=True, text=True,
+                           timeout=60)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("aucun vault pour ce projet", r.stdout + r.stderr)   # message du serveur
 
 if __name__ == "__main__":
     unittest.main()

@@ -227,7 +227,7 @@ def apply_fixes(vault, findings):
         with open(full, encoding="utf-8") as fh:
             new_text, changed = _normalize_frontmatter(fh.read())
         if changed:
-            with open(full, "w", encoding="utf-8") as fh:
+            with open(full, "w", encoding="utf-8", newline="\n") as fh:
                 fh.write(new_text)
             fixed += 1
     return fixed

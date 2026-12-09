@@ -4,7 +4,38 @@ import json
 import posixpath
 import os
 import re
+import shutil
 import subprocess
+
+
+def bash_exe(env=None, which=shutil.which, nt=(os.name == "nt"), existe=os.path.isfile):
+    """Chemin de bash à lancer depuis Python.
+
+    Sous Windows, CreateProcess cherche dans System32 avant le PATH : `bash` y désigne le lanceur
+    WSL, pas Git Bash. On prend donc, dans l'ordre : la variable de Claude Code
+    CLAUDE_CODE_GIT_BASH_PATH, le bash du PATH s'il n'est pas le lanceur WSL, puis les
+    emplacements d'installation de Git. Ailleurs, le bash du PATH."""
+    env = os.environ if env is None else env
+    choisi = env.get("CLAUDE_CODE_GIT_BASH_PATH")
+    if choisi and existe(choisi):
+        return choisi
+    trouve = which("bash")
+    if not nt:
+        return trouve or "bash"
+    bas = (trouve or "").lower().replace("/", "\\")
+    if trouve and "\\system32\\" not in bas and "\\windowsapps\\" not in bas:
+        return trouve
+    racines = [env.get("ProgramFiles"), env.get("ProgramW6432"), env.get("ProgramFiles(x86)")]
+    if env.get("LOCALAPPDATA"):
+        racines.append(os.path.join(env["LOCALAPPDATA"], "Programs"))
+    for racine in racines:
+        if not racine:
+            continue
+        for rel in (("Git", "bin", "bash.exe"), ("Git", "usr", "bin", "bash.exe")):
+            candidat = os.path.join(racine, *rel)
+            if existe(candidat):
+                return candidat
+    return trouve or "bash"
 
 
 def slug(directory):
@@ -43,7 +74,7 @@ def memory_root(directory):
     def git(*args):
         try:
             r = subprocess.run(["git", "-C", directory, *args], capture_output=True, text=True,
-                               timeout=5)
+                               timeout=5, encoding="utf-8")
         except (OSError, subprocess.SubprocessError):
             return ""
         return r.stdout.strip() if r.returncode == 0 else ""
@@ -201,7 +232,7 @@ def _note(key, path):
         liste.append(path)
     st[key] = liste
     os.makedirs(config_dir(), exist_ok=True)
-    with open(plan_state_path(), "w", encoding="utf-8") as f:
+    with open(plan_state_path(), "w", encoding="utf-8", newline="\n") as f:
         json.dump(st, f, ensure_ascii=False, indent=2)
 
 
@@ -239,7 +270,7 @@ def draft_path(root):
 def _in_git_repo(directory):
     try:
         r = subprocess.run(["git", "-C", directory, "rev-parse", "--show-toplevel"],
-                           capture_output=True, text=True, timeout=5)
+                           capture_output=True, text=True, timeout=5, encoding="utf-8")
     except (OSError, subprocess.SubprocessError):
         return False
     return r.returncode == 0 and bool(r.stdout.strip())

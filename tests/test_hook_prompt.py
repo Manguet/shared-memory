@@ -1,4 +1,4 @@
-"""Hook UserPromptSubmit : glisse à Claude les faits proches du message, via le canal du serveur MCP."""
+"""Hook UserPromptSubmit : glisse à Claude les faits proches du message, via le service du poste."""
 import importlib.util
 import json
 import os
@@ -11,20 +11,19 @@ import unittest
 HERE = os.path.dirname(__file__)
 SCRIPT = os.path.join(HERE, "..", "scripts", "hook-prompt.py")
 SPEC = importlib.util.spec_from_file_location(
-    "sm_canal", os.path.join(HERE, "..", "scripts", "sm_canal.py"))
-C = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(C)
+    "sm_service", os.path.join(HERE, "..", "scripts", "sm_service.py"))
+S = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(S)
 
 PROJET = "/tmp/proj-hook-prompt"
-SLUG = "-tmp-proj-hook-prompt"
 
 
 class HookPromptTest(unittest.TestCase):
     def setUp(self):
         self._t = tempfile.TemporaryDirectory()
         self.home = self._t.name
-        self._old = os.environ.get("HOME")
-        os.environ["HOME"] = self.home              # le serveur du test écrit sous ce HOME
+        self._old = {k: os.environ.get(k) for k in ("HOME", "USERPROFILE")}
+        os.environ["HOME"] = os.environ["USERPROFILE"] = self.home   # service du test sous ce HOME
         self.appels = []
         self.reponse = {"results": [{"file": "d/a.md", "name": "relance-j3", "score": 0.61},
                                     {"file": "d/b.md", "name": "objet-ab", "score": 0.55}],
@@ -34,20 +33,24 @@ class HookPromptTest(unittest.TestCase):
     def tearDown(self):
         if self.stop:
             self.stop()
-        if self._old is None:
-            os.environ.pop("HOME", None)
-        else:
-            os.environ["HOME"] = self._old
+        for k, v in self._old.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
         self._t.cleanup()
 
     def serveur(self):
-        def runner(query, k):
-            self.appels.append((query, k))
-            return self.reponse
-        self.stop = C.demarrer(SLUG, runner, vault="/vault")
+        def chercher(projet, query, k):
+            self.appels.append((projet, query, k))
+            return dict(self.reponse, vault="/vault")
+        svc = S.Service(chercher, version=S.version_plugin(), inactivite=60)
+        self.assertTrue(svc.demarrer())
+        self.stop = svc.arreter
 
-    def lancer(self, prompt, session="s1"):
-        env = dict(os.environ, HOME=self.home, CLAUDE_PROJECT_DIR=PROJET)
+    def lancer(self, prompt, session="s1", **extra):
+        env = dict(os.environ, HOME=self.home, USERPROFILE=self.home,
+                   CLAUDE_PROJECT_DIR=PROJET, **extra)
         entree = json.dumps({"session_id": session, "prompt": prompt, "cwd": PROJET,
                              "hook_event_name": "UserPromptSubmit"})
         t = time.time()
@@ -68,10 +71,12 @@ class HookPromptTest(unittest.TestCase):
         self.assertIn("relance-j3", ctx)
         self.assertIn("/vault/d/a.md", ctx)
         self.assertIn("lis", ctx)
-        self.assertEqual(self.appels, [("comment on relance les paniers abandonnés ?", 3)])
+        self.assertEqual(self.appels, [(PROJET, "comment on relance les paniers abandonnés ?", 3)])
 
     def test_silent_without_server(self):
-        rc, out, duree = self.lancer("comment on relance les paniers abandonnés ?")
+        # Service désactivé : ni lancement ni attente (un vrai service chargerait le modèle).
+        rc, out, duree = self.lancer("comment on relance les paniers abandonnés ?",
+                                     SHARED_MEMORY_SERVICE="0")
         self.assertEqual((rc, out), (0, ""))
         self.assertLess(duree, 3)
 
@@ -115,7 +120,7 @@ class HookPromptTest(unittest.TestCase):
 
     def test_old_session_records_are_cleaned(self):
         self.serveur()
-        dossier = C.dossier(SLUG)
+        dossier = S.dossier_run()
         vieux = os.path.join(dossier, "vus-ancienne")
         recent = os.path.join(dossier, "vus-recente")
         for p in (vieux, recent):
@@ -126,10 +131,11 @@ class HookPromptTest(unittest.TestCase):
         self.lancer("comment on relance les paniers ?")
         self.assertFalse(os.path.exists(vieux))
         self.assertTrue(os.path.exists(recent))
-        self.assertTrue(any(f.endswith(".sock") for f in os.listdir(dossier)))
+        self.assertTrue(os.path.exists(S.chemin_etat()))
 
     def test_invalid_stdin_is_silent(self):
-        env = dict(os.environ, HOME=self.home, CLAUDE_PROJECT_DIR=PROJET)
+        env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, CLAUDE_PROJECT_DIR=PROJET,
+                   SHARED_MEMORY_SERVICE="0")
         r = subprocess.run([sys.executable, SCRIPT], input="pas du json", capture_output=True,
                            text=True, env=env, timeout=10)
         self.assertEqual((r.returncode, r.stdout.strip()), (0, ""))
