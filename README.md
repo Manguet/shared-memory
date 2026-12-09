@@ -271,6 +271,7 @@ shared-memory/
 - [`docs/domain-convention.md`](docs/domain-convention.md) : la convention de sharding : carte,
   sous-index compacts, profondeur récursive, `reviewed`, garde-fous.
 - [`INSTALL.md`](INSTALL.md) : installation pas-à-pas (admin + chaque membre).
+- [`CHANGELOG.md`](CHANGELOG.md) : ce qui change d'une version à l'autre.
 
 ## Licence
 

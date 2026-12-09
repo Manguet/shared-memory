@@ -1,6 +1,6 @@
 {
   "name": "shared-memory",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Mémoire d'équipe partagée par projet : branche la mémoire native de Claude Code sur un vault git privé (un par équipe), avec revue des propositions par branche git (GitLab, GitHub ou tout serveur git).",
   "license": "MIT",
   "author": {

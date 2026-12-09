@@ -9,7 +9,7 @@
       "name": "shared-memory",
       "source": "./",
       "description": "Mémoire d'équipe partagée par projet : vault git privé (un par équipe) branché sur la mémoire native de Claude Code, revue des propositions par branche git (GitLab, GitHub ou tout serveur git).",
-      "version": "2.0.0"
+      "version": "2.1.0"
     }
   ]
 }
