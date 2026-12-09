@@ -116,7 +116,7 @@ def ranger_copies(clone, rel):
         if len(restes) != len(lignes):
             n += len(lignes) - len(restes)
             if any(l.strip() for l in restes):
-                with open(sup, "w", encoding="utf-8") as f:
+                with open(sup, "w", encoding="utf-8", newline="\n") as f:
                     f.write("\n".join(restes) + "\n")
             else:
                 os.remove(sup)
@@ -199,7 +199,7 @@ def marquer_revu(clone, rel, today=None):
     # surrogateescape : un fait mal encodé garde ses octets d'origine, seule la date change.
     with open(full, encoding="utf-8", errors="surrogateescape") as f:
         text = f.read()
-    with open(full, "w", encoding="utf-8", errors="surrogateescape") as f:
+    with open(full, "w", encoding="utf-8", errors="surrogateescape", newline="\n") as f:
         f.write(stale.set_reviewed(text, date))
     _journal(clone, "REVU", "revu : %s" % rel)
     return {"ok": True, "file": rel, "reviewed": date}

@@ -74,7 +74,7 @@ def memory_root(directory):
     def git(*args):
         try:
             r = subprocess.run(["git", "-C", directory, *args], capture_output=True, text=True,
-                               timeout=5)
+                               timeout=5, encoding="utf-8")
         except (OSError, subprocess.SubprocessError):
             return ""
         return r.stdout.strip() if r.returncode == 0 else ""
@@ -232,7 +232,7 @@ def _note(key, path):
         liste.append(path)
     st[key] = liste
     os.makedirs(config_dir(), exist_ok=True)
-    with open(plan_state_path(), "w", encoding="utf-8") as f:
+    with open(plan_state_path(), "w", encoding="utf-8", newline="\n") as f:
         json.dump(st, f, ensure_ascii=False, indent=2)
 
 
@@ -270,7 +270,7 @@ def draft_path(root):
 def _in_git_repo(directory):
     try:
         r = subprocess.run(["git", "-C", directory, "rev-parse", "--show-toplevel"],
-                           capture_output=True, text=True, timeout=5)
+                           capture_output=True, text=True, timeout=5, encoding="utf-8")
     except (OSError, subprocess.SubprocessError):
         return False
     return r.returncode == 0 and bool(r.stdout.strip())

@@ -61,7 +61,7 @@ def _ecrire_etat(etat):
     tmp = chemin_etat() + ".%d.tmp" % os.getpid()
     ancien = os.umask(0o177) if hasattr(os, "umask") else None
     try:
-        with open(tmp, "w", encoding="utf-8") as f:
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
             json.dump(etat, f)
     finally:
         if ancien is not None:
@@ -161,7 +161,7 @@ def assurer_service(version, lancer=None):
         return False
     try:
         os.makedirs(dossier_run(), mode=0o700, exist_ok=True)
-        with open(_chemin_lancement(), "w", encoding="utf-8") as f:
+        with open(_chemin_lancement(), "w", encoding="utf-8", newline="\n") as f:
             f.write(str(time.time()))
         (lancer or lancer_processus)()
     except OSError:

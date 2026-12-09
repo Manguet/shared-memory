@@ -4,6 +4,11 @@ set -euo pipefail
 
 # --- Portabilité Linux, macOS, Windows (Git Bash) ----------------------------------------
 
+# Python en UTF-8 partout : sous Windows il lit et écrit en cp1252 par défaut, et les messages
+# (« Mémoire d'équipe ») comme les faits accentués arriveraient abîmés.
+export PYTHONUTF8=1
+export PYTHONIOENCODING=utf-8
+
 # Python : `python3` s'il marche, sinon `python` ou `py -3` (Windows, où `python3` est souvent
 # absent ou n'est qu'un raccourci vers le Microsoft Store). Les scripts appellent `python3`.
 _sm_python_ok() { "$@" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)' >/dev/null 2>&1; }

@@ -45,7 +45,7 @@ def _git_env():
 def _git(clone, *args, strip=True):
     try:
         r = subprocess.run(["git", "-C", clone, *args], capture_output=True, text=True,
-                           timeout=5, errors="replace", env=_git_env())
+                           timeout=5, errors="replace", env=_git_env(), encoding="utf-8")
     except (OSError, subprocess.SubprocessError):
         return ""
     if r.returncode != 0:
@@ -366,7 +366,7 @@ def sante(clone, depots):
                 r = subprocess.run(
                     [sm_paths.bash_exe(), "-c", 'source "$1"; sm_health_issues "$2" "$3" 0', "_",
                      _LIB_SH, clone, depot],
-                    capture_output=True, text=True, timeout=5, errors="replace")
+                    capture_output=True, text=True, timeout=5, errors="replace", encoding="utf-8")
             except (OSError, subprocess.SubprocessError):
                 continue
             for ligne in r.stdout.splitlines():

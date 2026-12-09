@@ -36,7 +36,7 @@ def _est_clone(c):
 def _origin(clone):
     try:
         r = subprocess.run(["git", "-C", clone, "remote", "get-url", "origin"],
-                           capture_output=True, text=True, timeout=5)
+                           capture_output=True, text=True, timeout=5, encoding="utf-8")
     except (OSError, subprocess.SubprocessError):
         return ""
     return r.stdout.strip() if r.returncode == 0 else ""

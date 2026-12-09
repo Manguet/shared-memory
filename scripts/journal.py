@@ -34,7 +34,7 @@ def append(clone, type_, message, when=None, ok=None):
         entry["ok"] = bool(ok)
     path = journal_path(clone)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "a", encoding="utf-8") as f:
+    with open(path, "a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
@@ -71,7 +71,7 @@ def trim(clone, keep=500):
         return
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), suffix=".tmp")
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
             f.writelines(lines[-keep:])
         os.replace(tmp, path)
     except OSError:

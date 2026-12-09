@@ -56,7 +56,7 @@ BONUS_DEPENDANCE = 0.2
 
 def _git(repo, *args):
     try:
-        r = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, timeout=20)
+        r = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, timeout=20, encoding="utf-8")
     except (OSError, subprocess.SubprocessError):
         return ""
     return r.stdout.strip() if r.returncode == 0 else ""
@@ -354,7 +354,7 @@ def write_plan(root, plan, replace=False):
         raise PlanInvalide("fichier déjà présent : %s (relance avec --remplacer)" % ", ".join(existants))
     for chemin, contenu in cibles.items():
         try:
-            with open(chemin, "w", encoding="utf-8") as f:
+            with open(chemin, "w", encoding="utf-8", newline="\n") as f:
                 json.dump(contenu, f, ensure_ascii=False, indent=2)
                 f.write("\n")
         except OSError as e:
@@ -420,7 +420,7 @@ def save_draft(root, plan):
         raise PlanInvalide("le brouillon ne contient aucun vault")
     chemin = sm_paths.draft_path(root)
     os.makedirs(os.path.dirname(chemin), exist_ok=True)
-    with open(chemin, "w", encoding="utf-8") as f:
+    with open(chemin, "w", encoding="utf-8", newline="\n") as f:
         json.dump(plan, f, ensure_ascii=False, indent=2)
         f.write("\n")
     return chemin

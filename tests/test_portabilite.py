@@ -184,3 +184,57 @@ class TildeTest(unittest.TestCase):
     def test_hook_uses_sm_tilde(self):
         with open(os.path.join(HERE, "..", "scripts", "hook-memory.sh"), encoding="utf-8") as f:
             self.assertNotIn("/\\~}", f.read())
+
+
+def _appels(nom_fichier):
+    import ast
+    with open(nom_fichier, encoding="utf-8") as f:
+        arbre = ast.parse(f.read())
+    for noeud in ast.walk(arbre):
+        if isinstance(noeud, ast.Call):
+            fn = noeud.func
+            nom = fn.attr if isinstance(fn, ast.Attribute) else getattr(fn, "id", "")
+            yield nom, noeud
+
+
+class EcrituresTexteTest(unittest.TestCase):
+    """Windows : un fichier texte écrit sans newline= part en CRLF (le vault git verrait chaque
+    fait réécrit comme modifié), et la sortie d'une commande lue sans encoding= est décodée en
+    cp1252 au lieu d'UTF-8."""
+
+    def scripts(self):
+        import glob
+        return sorted(glob.glob(os.path.join(HERE, "..", "scripts", "*.py")))
+
+    def test_text_writes_set_newline(self):
+        import ast
+        manquants = []
+        for p in self.scripts():
+            for nom, appel in _appels(p):
+                if nom not in ("open", "fdopen"):
+                    continue
+                mode = appel.args[1] if len(appel.args) > 1 else next(
+                    (k.value for k in appel.keywords if k.arg == "mode"), None)
+                if not (isinstance(mode, ast.Constant) and isinstance(mode.value, str)):
+                    continue
+                if ("w" in mode.value or "a" in mode.value) and "b" not in mode.value:
+                    if not any(k.arg == "newline" for k in appel.keywords):
+                        manquants.append("%s:%d" % (os.path.basename(p), appel.lineno))
+        self.assertEqual(manquants, [])
+
+    def test_subprocess_text_sets_encoding(self):
+        manquants = []
+        for p in self.scripts():
+            for nom, appel in _appels(p):
+                if nom not in ("run", "Popen", "check_output"):
+                    continue
+                cles = {k.arg for k in appel.keywords}
+                if "text" in cles and "encoding" not in cles:
+                    manquants.append("%s:%d" % (os.path.basename(p), appel.lineno))
+        self.assertEqual(manquants, [])
+
+    def test_lib_sh_forces_utf8_python(self):
+        with open(LIB, encoding="utf-8") as f:
+            contenu = f.read()
+        for ligne in ("export PYTHONUTF8=1", "export PYTHONIOENCODING=utf-8"):
+            self.assertTrue(ligne in contenu, "lib.sh doit contenir : " + ligne)

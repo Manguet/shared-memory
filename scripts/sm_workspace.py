@@ -28,7 +28,7 @@ _SCP = re.compile(r"^(?:[^@/:]+@)?([^:/]+):(.+)$")
 
 def _git(directory, *args):
     try:
-        r = subprocess.run(["git", "-C", directory, *args], capture_output=True, text=True, timeout=5)
+        r = subprocess.run(["git", "-C", directory, *args], capture_output=True, text=True, timeout=5, encoding="utf-8")
     except (OSError, subprocess.SubprocessError):
         return ""
     return r.stdout.strip() if r.returncode == 0 else ""

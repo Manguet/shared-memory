@@ -22,6 +22,11 @@ jobs:
         # Les trois systèmes sur une pull request et sur main, Linux seul sur les autres pushs.
         os: ${{ fromJSON((github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
+    # Windows natif n'est pas encore pris en charge (WSL l'est, comme Linux) : son résultat est
+    # affiché mais ne bloque pas la fusion.
+    continue-on-error: ${{ matrix.os == 'windows-latest' }}
+    env:
+      PYTHONUTF8: "1"          # sortie des sous-processus lue en UTF-8 par les tests, sous Windows aussi
     defaults:
       run:
         shell: bash          # Git Bash sous Windows, comme les hooks de Claude Code

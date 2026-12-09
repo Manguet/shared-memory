@@ -92,7 +92,7 @@ def main():
     _menage(os.path.dirname(vus_chemin))
     try:
         os.makedirs(os.path.dirname(vus_chemin), mode=0o700, exist_ok=True)
-        with open(vus_chemin, "a", encoding="utf-8") as f:
+        with open(vus_chemin, "a", encoding="utf-8", newline="\n") as f:
             for r in nouveaux:
                 f.write(r["file"] + "\n")
     except OSError:

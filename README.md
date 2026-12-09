@@ -186,6 +186,9 @@ flowchart LR
 
 **Guide complet pas-à-pas (devs + non-devs)** : [`INSTALL.md`](INSTALL.md).
 
+Systèmes : Linux et macOS. Sous Windows, passe par WSL (voir `INSTALL.md`, section « Systèmes ») :
+Claude Code lancé directement sous Windows n'est pas encore pris en charge.
+
 Le repo plugin est **public** (aucun secret). Installation par script, **locale**, sans publication
 dans aucun catalogue :
 

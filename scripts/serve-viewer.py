@@ -163,7 +163,7 @@ def create_fact(vault, data):
     if os.path.exists(full):
         raise ApiError(400, "un fait « %s » existe déjà ici" % name)
     os.makedirs(os.path.dirname(full), exist_ok=True)
-    with open(full, "w", encoding="utf-8") as f:
+    with open(full, "w", encoding="utf-8", newline="\n") as f:
         f.write(_fact_text(name, desc, typ, body, local=local))
     reshard.reshard(vault)
     _journal(vault, "FAIT", "fait créé : %s" % _rel_for(name, domain))
@@ -182,7 +182,7 @@ def update_fact(vault, file, data):
     # contre le code ») : modifier ou déplacer un fait garde sa date d'origine.
     reviewed = None if data.get("verifie") is True else _reviewed_origine(old)
     os.makedirs(os.path.dirname(new), exist_ok=True)
-    with open(new, "w", encoding="utf-8") as f:
+    with open(new, "w", encoding="utf-8", newline="\n") as f:
         f.write(_fact_text(name, desc, typ, body, reviewed=reviewed, local=local))
     if new != old:
         os.remove(old)
@@ -217,7 +217,7 @@ def _patch_memory_domain(vault, old, new):
         if ptr_old in line:                      # ligne de domaine : patch pointeur + libellé en gras
             line = line.replace(ptr_old, ptr_new).replace("**%s**" % old, "**%s**" % new)
         out.append(line)
-    with open(path, "w", encoding="utf-8", errors="surrogateescape") as f:
+    with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="\n") as f:
         f.write("".join(out))
 
 

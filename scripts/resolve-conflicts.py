@@ -80,7 +80,7 @@ def union_map_conflicts(text):
 
 
 def _git(clone, *args):
-    return subprocess.run(["git", "-C", clone, *args], capture_output=True, text=True)
+    return subprocess.run(["git", "-C", clone, *args], capture_output=True, text=True, encoding="utf-8")
 
 
 def _conflicted_paths(clone):
@@ -103,7 +103,7 @@ def main(clone):
         with open(path, encoding="utf-8") as f:
             resolved = union_map_conflicts(f.read())
         if resolved is not None:
-            with open(path, "w", encoding="utf-8") as f:
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
                 f.write(resolved)
             _git(clone, "add", "MEMORY.md")
             c["map"], auto_map = [], True
@@ -132,7 +132,7 @@ def main(clone):
         print("Prêt : termine par `git commit`.")
         return 0
     # uniquement des index/** -> régénération mécanique
-    r = subprocess.run([sys.executable, _RESHARD, clone], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, _RESHARD, clone], capture_output=True, text=True, encoding="utf-8")
     if r.returncode != 0:
         sys.stderr.write(r.stderr)
         print("Échec de reshard ; rien n'a été stagé.")
