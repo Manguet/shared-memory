@@ -439,6 +439,19 @@ class ViewerFrontTest(unittest.TestCase):
         self.assertNotIn("Proposition de Alice", limite)
         self.assertEqual(limite.count('class="jour"'), 1)
 
+    def test_each_screen_has_an_h1(self):
+        # Lecteurs d'écran : chaque écran s'annonce par un titre de niveau 1.
+        for nom in ECRANS:
+            src = _lire(os.path.join(VIEWER, "ecran-%s.js" % nom))
+            self.assertRegex(src, r"<h1[ >]", "ecran-%s.js sans h1" % nom)
+
+    def test_nav_counters_have_spoken_labels(self):
+        # « Faits4 » lu d'une traite : le bouton porte un libellé « Faits, 4 ».
+        app = _lire(os.path.join(VIEWER, "app.js"))
+        self.assertRegex(app, r'aria-label="\$\{[^}]*\}"')
+        css = _lire(os.path.join(VIEWER, "style.css"))
+        self.assertIn(".visuellement-cache", css)
+
     def test_only_app_js_assigns_innerhtml(self):
         js = _fichiers(".js")
         self.assertTrue(js, "aucun fichier js")

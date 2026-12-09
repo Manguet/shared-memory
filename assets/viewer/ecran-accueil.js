@@ -129,6 +129,7 @@
     const c = r.chiffres || {};
     const brouillons = c.brouillons || 0;
     SM.remplir(conteneur, html`
+      <h1 class="visuellement-cache">Vue d'ensemble</h1>
       <div class="chiffres">
         ${carteEtat(r.etat)}
         ${chiffre("Faits d'équipe", c.faits || 0, 'violet', 'faits')}

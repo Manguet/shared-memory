@@ -393,7 +393,8 @@
       const k = c[e.nom];
       const badge = k ? html`<span class="n ${k.alerte && k.n > 0 ? 'warn' : ''}">${k.n}</span>` : '';
       return html`<button type="button" class="entree ${e.nom === etat.ecran ? 'actif' : ''}" data-aller="${e.nom}"
-        ${e.nom === etat.ecran ? brut('aria-current="page"') : ''} title="${e.titre}">${icone(e.icone)}<span class="libelle">${e.titre}</span>${badge}</button>`;
+        ${e.nom === etat.ecran ? brut('aria-current="page"') : ''} title="${e.titre}"
+        aria-label="${k ? e.titre + ', ' + k.n : e.titre}">${icone(e.icone)}<span class="libelle">${e.titre}</span>${badge}</button>`;
     })}`);
   }
 
