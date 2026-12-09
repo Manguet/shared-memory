@@ -195,7 +195,8 @@
     {nom: 'commandes', titre: 'Commandes', icone: 'lignes'},
   ];
 
-  const ecrans = {};
+  // Sans prototype : un écran ne peut pas être « constructor » ou « toString » hérité d'Object.
+  const ecrans = Object.create(null);
   const etat = {vault: 0, ecran: 'accueil', resume: null, minuterie: null};
 
   function donnees() {
@@ -250,7 +251,12 @@
   /** Résumé du vault courant (/api/resume), gardé jusqu'au prochain rafraîchissement. */
   function resume() {
     if (!etat.resume) {
-      etat.resume = api('GET', '/api/resume').catch(e => { etat.resume = null; throw e; });
+      // N'oublie que sa propre demande : celle d'un autre vault, lancée entre-temps, reste.
+      const demande = api('GET', '/api/resume').catch(e => {
+        if (etat.resume === demande) etat.resume = null;
+        throw e;
+      });
+      etat.resume = demande;
     }
     return etat.resume;
   }

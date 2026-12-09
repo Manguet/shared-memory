@@ -330,9 +330,9 @@ def fraicheur(clone):
         facts, _ = bv.collect_facts(clone, include_body=False)
         equipe = [f for f in facts if f["type"] != "user" and not f["local"]]
         a_jour = sum(1 for f in equipe if not stale.is_stale(f["reviewed"], today))
-        return {"total": len(equipe), "a_jour": a_jour}
+        return {"total": len(equipe), "a_jour": a_jour, "seuil_jours": stale.STALE_DAYS}
     except Exception:
-        return {"total": 0, "a_jour": 0}
+        return {"total": 0, "a_jour": 0, "seuil_jours": stale.STALE_DAYS}
 
 
 # --- santé, qualité, code disparu ----------------------------------------------------------

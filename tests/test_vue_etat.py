@@ -251,7 +251,8 @@ class TestFraicheur(Base):
         self.write(self.clone, "dom/vieux.md", fact("v", reviewed=vieux))
         self.write(self.clone, "dom/perso.md", fact("p", type_="user", reviewed=vieux))
         self.write(self.clone, "dom/loc.md", fact("l", local=True, reviewed=vieux))
-        self.assertEqual(self.v.fraicheur(self.clone), {"total": 2, "a_jour": 1})
+        self.assertEqual(self.v.fraicheur(self.clone),
+                         {"total": 2, "a_jour": 1, "seuil_jours": self.v.stale.STALE_DAYS})
 
 
 class TestSansRemote(Base):
@@ -265,7 +266,7 @@ class TestSansRemote(Base):
         self.assertEqual(v.mises_de_cote(c), [])
         self.assertEqual(v.propositions(c), [])
         self.assertEqual(v.activite(c), [])
-        self.assertEqual(v.fraicheur(c), {"total": 0, "a_jour": 0})
+        self.assertEqual(v.fraicheur(c), {"total": 0, "a_jour": 0, "seuil_jours": 90})
 
     def test_local_commit_without_origin(self):
         os.makedirs(self.clone)
@@ -288,7 +289,7 @@ class TestSansRemote(Base):
     def test_missing_clone_dir(self):
         gone = os.path.join(self.home, "absent")
         self.assertEqual(self.v.brouillons(gone), [])
-        self.assertEqual(self.v.fraicheur(gone), {"total": 0, "a_jour": 0})
+        self.assertEqual(self.v.fraicheur(gone), {"total": 0, "a_jour": 0, "seuil_jours": 90})
         self.assertEqual(self.v.activite(gone), [])
 
 
@@ -333,7 +334,7 @@ class TestResume(Base):
         self.assertEqual(r["a_faire"], [])
         self.assertEqual(r["chiffres"], {"faits": 1, "domaines": 1, "brouillons": 0})
         self.assertEqual(r["par_domaine"], {"dom": 1})
-        self.assertEqual(r["fraicheur"], {"total": 1, "a_jour": 1})
+        self.assertEqual(r["fraicheur"], {"total": 1, "a_jour": 1, "seuil_jours": 90})
         self.assertIsNone(r["synchro"])
 
     def test_resume_a_faire_counts_lines(self):

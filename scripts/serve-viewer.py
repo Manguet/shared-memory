@@ -353,7 +353,8 @@ def make_handler(vaults, template, assets_dir=None):
                 return constats
             if name == "a-reverifier":
                 return {"perimes": _perimes(vault),
-                        "code_disparu": vue_etat.code_disparu(vault, depots)}
+                        "code_disparu": vue_etat.code_disparu(vault, depots),
+                        "seuil_jours": vue_etat.stale.STALE_DAYS}
             raise ApiError(404, "not found")
 
         def do_GET(self):

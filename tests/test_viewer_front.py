@@ -456,6 +456,26 @@ class ViewerFrontTest(unittest.TestCase):
         css = _lire(os.path.join(VIEWER, "style.css"))
         self.assertIn(".visuellement-cache", css)
 
+    def test_freshness_threshold_comes_from_server(self):
+        # Le seuil vit dans stale.STALE_DAYS : le front ne l'écrit pas en dur.
+        for nom in ("ecran-accueil.js", "ecran-reverifier.js", "ecran-commandes.js"):
+            self.assertNotIn("90 jours", _lire(os.path.join(VIEWER, nom)), nom)
+
+    def test_ring_does_not_reuse_empty_card_class(self):
+        self.assertNotIn(".anneau.vide", _lire(os.path.join(VIEWER, "style.css")))
+        self.assertNotIn("'vide'", _lire(os.path.join(VIEWER, "ecran-accueil.js")))
+
+    def test_screens_table_has_no_prototype(self):
+        # #constructor dans l'adresse ne doit pas désigner un « écran » hérité d'Object.
+        if NODE is None:
+            self.skipTest("node absent")
+        code = ("const fs=require('fs'),vm=require('vm');const ctx={window:{},console};"
+                "vm.createContext(ctx);vm.runInContext(fs.readFileSync(process.argv[1],'utf8'),ctx);"
+                "process.stdout.write(String(Object.getPrototypeOf(ctx.window.SM.ecrans)))")
+        r = subprocess.run([NODE, "-e", code, os.path.join(VIEWER, "app.js")],
+                           capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.stdout, "null", r.stderr)
+
     def test_only_app_js_assigns_innerhtml(self):
         js = _fichiers(".js")
         self.assertTrue(js, "aucun fichier js")

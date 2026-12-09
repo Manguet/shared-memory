@@ -674,7 +674,7 @@ class MultiVaultTest(MultiVaultBase):
             self.assertIn("application/json", ct)
             self.assertNotIn(self.root, body)
         rev = json.loads(self.raw("/api/a-reverifier?v=0")[2])
-        self.assertEqual(set(rev), {"perimes", "code_disparu"})
+        self.assertEqual(set(rev), {"perimes", "code_disparu", "seuil_jours"})
         self.assertEqual([f["name"] for f in rev["perimes"]], ["alpha"])
 
     def test_existing_crud_writes_journal(self):

@@ -218,7 +218,7 @@ table.journal .tag[title] { cursor: help; }
 }
 .anneau.warn { --couleur: var(--attention); }
 .anneau.bad { --couleur: var(--probleme); }
-.anneau.vide { --couleur: var(--trait); box-shadow: none; }
+.anneau.sans-fait { --couleur: var(--trait); box-shadow: none; }
 .anneau div {
   width: 68px; height: 68px; border-radius: 50%; background: var(--panneau);
   display: grid; place-items: center; font-weight: 600; font-variant-numeric: tabular-nums;
