@@ -66,7 +66,7 @@ VERSION="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encodi
 etat_pid() { cut -d: -f1 "$STATE" 2>/dev/null; }
 alive() { [ -f "$STATE" ] && kill -0 "$(etat_pid)" 2>/dev/null; }
 # Vrai si le PID est bien un serveur de la vue : on n'arrête jamais un autre processus.
-est_serveur_vue() { ps -o args= -p "$1" 2>/dev/null | grep -q 'serve-viewer\.py'; }
+est_serveur_vue() { ps -ww -o args= -p "$1" 2>/dev/null | grep -q 'serve-viewer\.py'; }
 
 if alive && [ "$(cut -d: -f3 "$STATE" 2>/dev/null)" != "$VERSION" ]; then
   ancien="$(etat_pid)"

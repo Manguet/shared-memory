@@ -237,6 +237,17 @@ class VersionServeurTest(ViewShBase):
         self.lancer()
         p.wait(timeout=10)
 
+    def test_ancien_serveur_reconnu_meme_avec_colonnes_etroites(self):
+        # ps tronque la ligne de commande à COLUMNS : avec un chemin de Python long, le nom
+        # serve-viewer.py disparaissait et l'ancien serveur n'était plus arrêté.
+        self.vault_avec_remote()
+        p, port = self._serveur_ancien()
+        _ecrire(self.etat_path(), "%d:%s:0.0.1\n" % (p.pid, port))
+        env = dict(self.env(), COLUMNS="20")
+        r = subprocess.run([BASH, VIEW_SH], env=env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        p.wait(timeout=10)
+
     def test_meme_version_reutilise(self):
         self.vault_avec_remote()
         p, port = self._serveur_ancien()
