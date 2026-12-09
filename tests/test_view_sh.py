@@ -267,5 +267,29 @@ class VersionServeurTest(ViewShBase):
         self.assertNotEqual(self._pid_etat(), p.pid)
 
 
+    def test_pid_etranger_meme_version_pas_reutilise(self):
+        """Même version, mais le PID n'est plus un serveur de la vue (PID réattribué) : on ne
+        renvoie pas un lien mort, on relance un serveur."""
+        self.vault_avec_remote()
+        p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+        self.pids.append(p.pid)
+        _ecrire(self.etat_path(), "%d:1:%s\n" % (p.pid, _version_plugin()))
+        lien = self.lancer()
+        self.assertNotIn(":1/", lien)
+        self.assertIsNone(p.poll())
+        self.assertNotEqual(self._pid_etat(), p.pid)
+
+    def test_erreur_du_serveur_affichee(self):
+        """Le serveur meurt au démarrage : sa propre erreur est montrée, pas seulement un
+        message générique."""
+        self.vault_avec_remote()
+        autre = os.path.join(self.tmp, "non-branche")
+        os.makedirs(autre)
+        env = dict(self.env(), CLAUDE_PROJECT_DIR=autre)
+        r = subprocess.run([BASH, VIEW_SH, self.clone], env=env, capture_output=True, text=True,
+                           timeout=60)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("aucun vault pour ce projet", r.stdout + r.stderr)   # message du serveur
+
 if __name__ == "__main__":
     unittest.main()

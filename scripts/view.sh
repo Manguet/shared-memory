@@ -64,9 +64,16 @@ fi
 VERSION="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["version"])' \
   "$HERE/../.claude-plugin/plugin.json" 2>/dev/null || true)"
 etat_pid() { cut -d: -f1 "$STATE" 2>/dev/null; }
-alive() { [ -f "$STATE" ] && kill -0 "$(etat_pid)" 2>/dev/null; }
-# Vrai si le PID est bien un serveur de la vue : on n'arrête jamais un autre processus.
-est_serveur_vue() { ps -ww -o args= -p "$1" 2>/dev/null | grep -q 'serve-viewer\.py'; }
+# Vrai si le PID est bien le serveur de la vue de CE projet : on n'arrête ni ne réutilise jamais
+# un autre processus (PID réattribué après un redémarrage, autre projet).
+est_serveur_vue() {
+  local args
+  args="$(ps -ww -o args= -p "$1" 2>/dev/null)" || return 1
+  grep -q 'serve-viewer\.py' <<<"$args" && grep -qF -- "$PROJECT_DIR" <<<"$args"
+}
+alive() { [ -f "$STATE" ] && kill -0 "$(etat_pid)" 2>/dev/null && est_serveur_vue "$(etat_pid)"; }
+# Sortie du serveur, gardée pour expliquer un échec au démarrage.
+LOG="${STATE%.port}.log"
 
 if alive && [ "$(cut -d: -f3 "$STATE" 2>/dev/null)" != "$VERSION" ]; then
   ancien="$(etat_pid)"
@@ -80,12 +87,16 @@ fi
 # Réutilise un serveur déjà lancé pour ce vault, sinon en démarre un (port libre choisi par l'OS).
 if ! alive; then
   PORT="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')"
-  nohup python3 "$HERE/serve-viewer.py" --projet "$PROJECT_DIR" "$ASSETS" "$PORT" >/dev/null 2>&1 &
+  nohup python3 "$HERE/serve-viewer.py" --projet "$PROJECT_DIR" "$ASSETS" "$PORT" >"$LOG" 2>&1 &
   echo "$!:$PORT:$VERSION" > "$STATE"
   sleep 1
   if ! alive; then
     rm -f "$STATE"
     echo "La vue n'a pas pu démarrer (aucun vault branché sur ce projet ?). Lance /memory-setup."
+    if [ -s "$LOG" ]; then
+      echo "Message du serveur :"
+      tail -n 5 "$LOG"
+    fi
     exit 1
   fi
 fi

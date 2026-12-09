@@ -719,6 +719,12 @@ class ViewShLancementTest(unittest.TestCase):
                 self.assertIn("au lancement de la vue", sync[0]["message"])
                 self.assertIs(sync[0].get("ok"), True)
             finally:
+                if pid is None:          # échec avant la lecture : le serveur tourne peut-être
+                    try:
+                        with open(os.path.join(etat, "shared-memory-serve-%s.port" % slug)) as f:
+                            pid = int(f.read().split(":")[0])
+                    except (OSError, ValueError):
+                        pid = None
                 if pid:
                     try:
                         os.kill(pid, 15)
