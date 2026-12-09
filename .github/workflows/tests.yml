@@ -31,8 +31,8 @@ jobs:
       run:
         shell: bash          # Git Bash sous Windows, comme les hooks de Claude Code
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Git Bash avant le bash de WSL (comme Claude Code sous Windows)
