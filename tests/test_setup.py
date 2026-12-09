@@ -168,12 +168,16 @@ class SetupVaultTest(unittest.TestCase):
 
 
 class CiWorkflowTest(unittest.TestCase):
-    def test_workflow_runs_unittest_on_push_and_pr(self):
+    def test_workflow_runs_tests_on_push_and_pr(self):
         p = os.path.join(HERE, "..", ".github", "workflows", "tests.yml")
         txt = Path(p).read_text(encoding="utf-8")
-        self.assertIn("unittest discover", txt)
+        self.assertIn("pytest -n auto", txt)                    # suite en parallèle
+        for systeme in ("ubuntu-latest", "macos-latest", "windows-latest"):
+            self.assertIn(systeme, txt)
         self.assertIn("pull_request", txt)
         self.assertIn("push", txt)
+        self.assertIn("cancel-in-progress: true", txt)
+        self.assertIn("\n  unittest:", txt)                     # check exigé par la protection de main
 
 
 if __name__ == "__main__":
